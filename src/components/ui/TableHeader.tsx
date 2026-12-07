@@ -25,8 +25,9 @@ export function TableHeader({
       style={[
         {
           flexDirection: 'row',
-          paddingHorizontal: 10,
+          paddingHorizontal: 12,
           paddingVertical: size === 'compact' ? 6 : 8,
+          backgroundColor: c.surface,
           borderBottomWidth: stroke.separator,
           borderColor: c.border,
         },
@@ -41,8 +42,9 @@ export function TableHeader({
             flex: column.width ? undefined : 1,
             width: column.width,
             textAlign: column.align,
-            ...type.meta,
-            color: c.secondary,
+            ...type.micro,
+            fontSize: 10.5,
+            color: c.muted,
           }}
         >
           {column.label}

@@ -1,7 +1,7 @@
-export const DEFAULT_SHEET_FRACTION = 0.48;
-export const MIN_SHEET_HEIGHT = 156;
+export const DEFAULT_SHEET_FRACTION = 0.52;
+export const MIN_SHEET_HEIGHT = 140;
 export function mobileSheetSnaps(shortScreen: boolean) {
-  return [shortScreen ? 0.22 : 0.18, DEFAULT_SHEET_FRACTION, shortScreen ? 0.72 : 0.85];
+  return [shortScreen ? 0.24 : 0.22, DEFAULT_SHEET_FRACTION, shortScreen ? 0.88 : 0.96];
 }
 export function mobileSheetFraction(value: number, shortScreen: boolean) {
   return mobileSheetSnaps(shortScreen).reduce((nearest, point) =>

@@ -11,11 +11,11 @@ export function Section({ title, style }: { title: string; style?: StyleProp<Tex
       accessibilityRole="header"
       style={[
         {
-          paddingHorizontal: compact ? 10 : 16,
-          paddingTop: compact ? 12 : 24,
-          paddingBottom: compact ? 6 : 8,
-          ...type.section,
-          color: c.text,
+          paddingHorizontal: compact ? 12 : 14,
+          paddingTop: compact ? 8 : 12,
+          paddingBottom: compact ? 4 : 5,
+          ...type.micro,
+          color: c.muted,
         },
         style,
       ]}

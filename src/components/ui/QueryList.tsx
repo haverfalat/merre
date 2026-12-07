@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { FlatList, View, type FlatListProps } from 'react-native';
 import { usePullToRefresh } from '~/hooks/usePullToRefresh';
 import { Empty } from './Empty';
+import { SmoothContent } from './Motion';
 import { QueryNotice, type QueryState } from './QueryNotice';
 import { RefreshSkeleton, SkeletonRows, SkeletonRefreshControl, type SkeletonVariant } from './Skeleton';
 
@@ -18,8 +19,17 @@ interface QueryListProps<T> extends Omit<
   loadingVariant?: SkeletonVariant;
 }
 
-export function QueryList<T>({ query, emptyMessage, header, alerts, pullToRefresh = true, loadingVariant, ...props }: QueryListProps<T>) {
+export function QueryList<T>({
+  query,
+  emptyMessage,
+  header,
+  alerts,
+  pullToRefresh = true,
+  loadingVariant,
+  ...props
+}: QueryListProps<T>) {
   const refreshControl = usePullToRefresh(query.refetch);
+
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <FlatList
@@ -33,8 +43,15 @@ export function QueryList<T>({ query, emptyMessage, header, alerts, pullToRefres
           </>
         }
         ListEmptyComponent={
-          query.isError ? undefined : query.isPending
-            ? <SkeletonRows variant={loadingVariant} /> : <Empty message={emptyMessage} />
+          query.isError ? undefined : query.isPending ? (
+            <SmoothContent subtle>
+              <SkeletonRows variant={loadingVariant} count={6} />
+            </SmoothContent>
+          ) : (
+            <SmoothContent subtle>
+              <Empty message={emptyMessage} />
+            </SmoothContent>
+          )
         }
       />
       <RefreshSkeleton active={query.isFetching && !!query.data} />

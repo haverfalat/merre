@@ -74,9 +74,12 @@ export function TimetableHour({
           const time = formatServiceTime(epoch! * 1000);
           const label = `${time}, ${cleanTransitLabel(departure.routeLabel)}, ${cleanTransitPlaceName(departure.headsign)}${departure.frontDoor ? `, ${t('front_door_boarding')}` : ''}${canceled ? `, ${t('canceled')}` : ''}`;
           const metroNumber = metroLineNumber(departure.routeLabel, departure.mode);
-          const width = Math.max(controls.target, Math.min(112,
-            (metroNumber ? metroNumber.length * 6 + 16 : cleanTransitLabel(departure.routeLabel).length * 6) + 12 + (departure.frontDoor ? 14 : 0),
-          )) * fontScale;
+          const cleanLabel = metroNumber || cleanTransitLabel(departure.routeLabel);
+          const cellWidth =
+            Math.max(
+              48,
+              Math.min(116, Math.ceil(cleanLabel.length * 8.5) + (metroNumber ? 26 : 16)),
+            ) * fontScale;
           return (
             <ListRow
               layout="content"
@@ -87,19 +90,28 @@ export function TimetableHour({
               disabled={!departure.trip?.id && !departure.trip?.gtfsId}
               onPress={() => onSelect(departure)}
               style={({ pressed }) => ({
-                width,
-                minWidth: controls.target,
+                minWidth: cellWidth,
                 maxWidth: '100%',
                 minHeight: controls.target,
-                paddingHorizontal: 3,
+                paddingHorizontal: 5,
                 paddingTop: 6,
                 paddingBottom: 6,
                 gap: 4,
+                borderRadius: 4,
                 backgroundColor: pressed ? c.raised : 'transparent',
                 alignItems: 'center',
                 opacity: canceled ? 0.55 : 1,
+                position: 'relative',
               })}
             >
+              {departure.frontDoor && (
+                <View
+                  pointerEvents="none"
+                  style={{ position: 'absolute', top: 3, right: 3 }}
+                >
+                  <FrontDoorBadge size={11} />
+                </View>
+              )}
               <Text
                 testID="timetable-minute"
                 style={{
@@ -119,28 +131,32 @@ export function TimetableHour({
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: 3,
-                  maxWidth: '100%',
-                  paddingHorizontal: 3,
+                  paddingHorizontal: 5,
+                  paddingVertical: 1,
                   borderRadius: 2,
                   backgroundColor: departure.color,
                 }}
               >
-                {metroNumber && <ModeIcon mode="SUBWAY" size={13 * fontScale}
-                  color={contrastTextColor(departure.color)} />}
+                {metroNumber && (
+                  <ModeIcon
+                    mode="SUBWAY"
+                    size={12 * fontScale}
+                    color={contrastTextColor(departure.color)}
+                  />
+                )}
                 <TransitLabel
                   html={metroNumber || departure.routeLabel}
                   numberOfLines={1}
                   style={{
                     fontFamily: fonts.semibold,
-                    flexShrink: 1,
                     fontSize: 12,
                     lineHeight: 16,
                     includeFontPadding: false,
                     color: contrastTextColor(departure.color),
                   }}
                 />
-                {departure.frontDoor && <FrontDoorBadge size={12} />}
               </View>
             </ListRow>
           );

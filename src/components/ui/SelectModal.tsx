@@ -1,9 +1,8 @@
 import { ChevronDown } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { controls, radii, useTheme } from '~/lib/theme';
+import { controls, fonts, radii, useTheme } from '~/lib/theme';
 import { Choice } from './Choice';
-import { ModalFooter } from './ModalFooter';
 import { ModalFrame } from './ModalFrame';
 import { ModalHeader } from './ModalHeader';
 import type { SelectProps } from './Select.types';
@@ -24,25 +23,34 @@ export function Select({ label, value, options, onChange }: SelectProps) {
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(true)}
         style={{
-          minHeight: controls.target,
+          minHeight: controls.compact + 2,
           paddingHorizontal: 12,
-          paddingVertical: 10,
+          paddingVertical: 8,
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
           borderWidth: 1,
-          borderColor: c.strong,
+          borderColor: c.border,
           backgroundColor: c.surface,
           borderRadius: radii.control,
         }}
       >
-        <Text style={{ flex: 1, fontSize: 14 }}>{current}</Text>
+        <Text numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>
+          {current}
+        </Text>
         <ChevronDown size={14} color={c.secondary} />
       </Pressable>
-      <ModalFrame visible={open} onClose={close} style={{ maxHeight: '75%' }}>
+      <ModalFrame visible={open} onClose={close} maxWidth={560}>
         <ModalHeader title={label} onClose={close} />
-        <ScrollView keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior="never">
-          {options.map((option) => (
+        <ScrollView
+          showsVerticalScrollIndicator
+          keyboardShouldPersistTaps="handled"
+          bounces={false}
+          overScrollMode="never"
+          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={{ paddingBottom: 4 }}
+        >
+          {options.map((option, idx) => (
             <Choice
               key={option.value}
               kind="radio"
@@ -54,23 +62,35 @@ export function Select({ label, value, options, onChange }: SelectProps) {
                 close();
               }}
               style={{
-                minHeight: 48,
+                minHeight: 46,
+                paddingHorizontal: 14,
+                paddingVertical: 10,
                 borderRadius: 0,
                 borderWidth: 0,
-                borderBottomWidth: 1,
+                borderBottomWidth: idx < options.length - 1 ? 1 : 0,
                 borderColor: c.border,
+                backgroundColor: value === option.value ? c.surface : 'transparent',
               }}
             >
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ fontSize: 14 }}>{option.label}</Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  style={{
+                    fontSize: 14,
+                    lineHeight: 19,
+                    fontFamily: value === option.value ? fonts.semibold : fonts.regular,
+                  }}
+                >
+                  {option.label}
+                </Text>
                 {!!option.description && (
-                  <Text style={{ fontSize: 14, lineHeight: 20, color: c.secondary }}>{option.description}</Text>
+                  <Text style={{ fontSize: 12.5, lineHeight: 17, color: c.muted }}>
+                    {option.description}
+                  </Text>
                 )}
               </View>
             </Choice>
           ))}
         </ScrollView>
-        <ModalFooter onClose={close} />
       </ModalFrame>
     </>
   );

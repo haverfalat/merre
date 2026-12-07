@@ -20,6 +20,7 @@ export function RouteBadge({
 }) {
   const metroNumber = metroLineNumber(label, mode);
   const backgroundColor = getRouteColor(mode, color).primary;
+  const ink = contrastTextColor(backgroundColor);
   return (
     <View
       accessible={metroNumber != null}
@@ -27,36 +28,39 @@ export function RouteBadge({
       style={[
         {
           flexDirection: 'row',
-          gap: 4,
+          gap: 3,
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: radii.badge,
           // A destination must never squeeze a short route identifier into an ellipsis.
           flexShrink: 0,
           maxWidth: 180,
-        },
-        { backgroundColor },
-        {
-          paddingHorizontal: size === 'tiny' ? 4 : 7,
-          paddingVertical: size === 'tiny' ? 1 : 3,
-          minWidth: size === 'tiny' ? 22 : size === 'compact' ? 28 : 32,
+          backgroundColor,
+          paddingHorizontal: size === 'tiny' ? 5 : size === 'compact' ? 7 : 8,
+          paddingVertical: size === 'tiny' ? 1.5 : size === 'compact' ? 2.5 : 3.5,
+          minWidth: size === 'tiny' ? 24 : size === 'compact' ? 30 : 36,
         },
       ]}
     >
-      {metroNumber && showMetroIcon && <ModeIcon mode="SUBWAY"
-        size={size === 'tiny' ? 13 : size === 'compact' ? 15 : 16}
-        color={contrastTextColor(backgroundColor)} />}
+      {metroNumber && showMetroIcon && (
+        <ModeIcon
+          mode="SUBWAY"
+          size={size === 'tiny' ? 12 : size === 'compact' ? 14 : 15}
+          color={ink}
+        />
+      )}
       <TransitLabel
         html={metroNumber || label || '?'}
         numberOfLines={1}
         style={{
           fontFamily: fonts.semibold,
           fontVariant: ['tabular-nums'],
-          fontSize: size === 'tiny' ? 12 : size === 'compact' ? 13 : 14,
-          lineHeight: size === 'tiny' ? 16 : 18,
+          fontSize: size === 'tiny' ? 11.5 : size === 'compact' ? 12.5 : 13.5,
+          lineHeight: size === 'tiny' ? 15 : 17,
+          letterSpacing: -0.1,
           includeFontPadding: false,
           textAlign: 'center',
-          color: contrastTextColor(backgroundColor),
+          color: ink,
         }}
       />
     </View>

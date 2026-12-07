@@ -16,7 +16,9 @@ import { DensityContext } from '~/components/ui/Density';
 import { Presence } from '~/components/ui/Presence';
 import { Button } from '~/components/ui/Button';
 import { SkeletonPanel } from '~/components/ui/Skeleton';
+import { PlannerHeader } from '~/features/planner/PlannerHeader';
 import type { LocationState } from '~/hooks/useLocation';
+import { feedback } from '~/lib/feedback';
 import { mobileSheetHeight } from '~/lib/mobile-sheet';
 import { usePlannerStore } from '~/store/usePlannerStore';
 import { controls, elevation, motion, radii, useTheme } from '~/lib/theme';
@@ -43,6 +45,7 @@ export function DetailsSheet({
   desktop,
   height,
   bottom,
+  bottomInset = 0,
   left,
   right,
   keepVisibleDuringSearch = false,
@@ -51,6 +54,7 @@ export function DetailsSheet({
   desktop: boolean;
   height: number;
   bottom: number;
+  bottomInset?: number;
   left: number;
   right: number;
   keepVisibleDuringSearch?: boolean;
@@ -70,25 +74,35 @@ export function DetailsSheet({
   const { fraction, animatedHeight, pan, toggle, adjust } = useSheetGesture(height, visible);
   const travel = mobileSheetHeight(height, fraction, height < 500) + bottom + 24;
   const entering = useMemo(
-    () => desktop ? desktopEnter : FadeInDown
-      .duration(240)
-      .easing(Easing.bezier(0.22, 1, 0.36, 1))
-      .withInitialValues({ opacity: 1, translateY: travel })
-      .reduceMotion(ReduceMotion.System),
+    () =>
+      desktop
+        ? desktopEnter
+        : FadeInDown.duration(260)
+            .easing(Easing.bezier(0.16, 1, 0.3, 1))
+            .withInitialValues({ opacity: 1, translateY: travel })
+            .reduceMotion(ReduceMotion.System),
     [desktop, travel],
   );
   const exiting = useMemo(
-    () => desktop ? desktopExit : FadeOutDown
-      .duration(180)
-      .easing(Easing.bezier(0.55, 0, 1, 0.45))
-      .withTargetValues({ opacity: 1, translateY: travel })
-      .reduceMotion(ReduceMotion.System),
+    () =>
+      desktop
+        ? desktopExit
+        : FadeOutDown.duration(170)
+            .easing(Easing.bezier(0.4, 0, 1, 1))
+            .withTargetValues({ opacity: 1, translateY: travel })
+            .reduceMotion(ReduceMotion.System),
     [desktop, travel],
   );
   const contentKey = planning
-    ? journeyDetail ? `journey-${journeyId}` : 'planner-results'
-    : trip ? `trip-${trip.tripId}-${trip.serviceDay}`
-      : stop ? `stop-${stop}` : `route-${route}`;
+    ? journeyDetail
+      ? `journey-${journeyId}`
+      : 'planner-results'
+    : trip
+      ? `trip-${trip.tripId}-${trip.serviceDay}`
+      : stop
+        ? `stop-${stop}`
+        : `route-${route}`;
+
   return (
     <DensityContext.Provider value={desktop ? 'regular' : 'compact'}>
       <Presence
@@ -114,29 +128,30 @@ export function DetailsSheet({
           style={[
             {
               backgroundColor: c.card,
-              borderWidth: desktop ? 0 : 1,
-              borderColor: c.border,
               overflow: 'hidden',
               opacity: hiddenBySearch ? 0 : 1,
               boxShadow: desktop ? 'none' : elevation.panel,
             },
-            desktop ? { flex: 1, borderTopWidth: 0 } : {
-              height: animatedHeight,
-              borderTopLeftRadius: radii.sheet,
-              borderTopRightRadius: radii.sheet,
-              paddingLeft: left,
-              paddingRight: right,
-            },
+            desktop
+              ? { flex: 1 }
+              : {
+                  height: animatedHeight,
+                  borderTopLeftRadius: radii.sheet,
+                  borderTopRightRadius: radii.sheet,
+                  paddingLeft: left,
+                  paddingRight: right,
+                  paddingBottom: bottomInset,
+                },
           ]}
         >
           {!desktop && (
             <View
               {...pan.panHandlers}
               style={{
-                height: controls.target,
-                flexDirection: 'row',
+                height: 20,
                 alignItems: 'center',
                 justifyContent: 'center',
+                backgroundColor: c.card,
               }}
             >
               <Pressable
@@ -148,50 +163,61 @@ export function DetailsSheet({
                   { name: 'decrement', label: t('collapse_panel') },
                 ]}
                 onAccessibilityAction={({ nativeEvent }) => adjust(nativeEvent.actionName)}
-                onPress={toggle}
+                onPress={() => {
+                  feedback();
+                  toggle();
+                }}
+                hitSlop={{ top: 10, bottom: 10, left: 40, right: 40 }}
                 style={{
-                  flex: 1,
-                  minHeight: controls.target,
+                  width: '100%',
+                  height: 20,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <View style={{ width: 38, height: 4, borderRadius: 4, backgroundColor: c.strong }} />
+                <View style={{ width: 34, height: 3.5, borderRadius: 2, backgroundColor: c.strong }} />
               </Pressable>
             </View>
           )}
+          {!desktop && planning && <PlannerHeader docked />}
           {!planning && returnToJourney && (
             <View
               style={{
-                paddingHorizontal: 8,
-                paddingVertical: 6,
-                borderBottomWidth: 1,
-                borderColor: c.border,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                backgroundColor: c.surface,
               }}
             >
               <Button
                 icon={ArrowLeft}
                 label={t('planner_back_to_journey')}
                 variant="ghost"
+                size="small"
                 onPress={usePlannerStore.getState().resumeJourney}
                 style={{ alignSelf: 'flex-start', minHeight: controls.compact }}
               />
             </View>
           )}
           <Presence key={contentKey} visible preset="content" style={{ flex: 1, minHeight: 0 }}>
-          <PanelLayout>
-            <Suspense fallback={<SkeletonPanel variant={planning ? 'planner' : trip || route ? 'timeline' : 'departure'} />}>
-              {planning ? (
-                <PlannerPanel location={location} />
-              ) : trip ? (
-                <TripPanel />
-              ) : stop ? (
-                <StopPanel />
-              ) : (
-                <RoutePanel />
-              )}
-            </Suspense>
-          </PanelLayout>
+            <PanelLayout>
+              <Suspense
+                fallback={
+                  <SkeletonPanel
+                    variant={planning ? 'planner' : trip || route ? 'timeline' : 'departure'}
+                  />
+                }
+              >
+                {planning ? (
+                  <PlannerPanel location={location} />
+                ) : trip ? (
+                  <TripPanel />
+                ) : stop ? (
+                  <StopPanel />
+                ) : (
+                  <RoutePanel />
+                )}
+              </Suspense>
+            </PanelLayout>
           </Presence>
         </Animated.View>
       </Presence>

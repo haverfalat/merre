@@ -17,6 +17,7 @@ import { Disclosure } from '~/components/ui/Disclosure';
 import { Button } from '~/components/ui/Button';
 import { QueryList } from '~/components/ui/QueryList';
 import { Section } from '~/components/ui/Section';
+import { Skeleton, SkeletonActionStrip } from '~/components/ui/Skeleton';
 import { Text } from '~/components/ui/Text';
 import { DelayBadge } from '~/components/ui/transit/DelayBadge';
 import { FrontDoorNotice } from '~/components/ui/transit/FrontDoorNotice';
@@ -55,19 +56,19 @@ function StartsInBanner({ departureEpoch }: { departureEpoch: number }) {
         justifyContent: 'space-between',
         gap: 10,
         paddingHorizontal: 12,
-        paddingVertical: 10,
+        paddingVertical: 8,
         backgroundColor: c.brandMuted,
         borderBottomWidth: 1,
-        borderColor: c.border,
+        borderBottomColor: c.border,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1, minWidth: 0 }}>
-        <Clock size={16} color={c.brand} />
+        <Clock size={15} color={c.brand} />
         <Text
           style={{
             color: c.brand,
-            fontSize: 15,
-            lineHeight: 20,
+            fontSize: 14,
+            lineHeight: 19,
             fontFamily: fonts.semibold,
             fontVariant: ['tabular-nums'],
           }}
@@ -78,8 +79,8 @@ function StartsInBanner({ departureEpoch }: { departureEpoch: number }) {
       <Text
         style={{
           color: c.secondary,
-          fontSize: 14,
-          lineHeight: 20,
+          fontSize: 13.5,
+          lineHeight: 18,
           fontFamily: fonts.medium,
           fontVariant: ['tabular-nums'],
         }}
@@ -107,34 +108,42 @@ export function TripPanel() {
     frontDoor,
     selection,
   } = useTripPanel();
-  const continuation = useTripContinuation({ id: selection?.tripId ?? '', day: selection?.serviceDay,
-    vehicleId: selection?.vehicleId || position?.vehicleId });
-  const previousTrips = useMapStore(state => state.previousTrips);
+  const continuation = useTripContinuation({
+    id: selection?.tripId ?? '',
+    day: selection?.serviceDay,
+    vehicleId: selection?.vehicleId || position?.vehicleId,
+  });
+  const previousTrips = useMapStore((state) => state.previousTrips);
   const { t } = useTranslation();
   const c = useTheme();
   const showPlatforms = items.some(({ stop }) => 'platformCode' in stop && !!stop.platformCode?.trim());
   const headsign = parseTransitHeadsign(trip?.tripHeadsign || route?.longName);
-  const alerts = [...new Map((trip?.alerts ?? []).map(alert => [alert.id || alert.alertHash || JSON.stringify(alert), alert])).values()];
+  const alerts = [
+    ...new Map(
+      (trip?.alerts ?? []).map((alert) => [alert.id || alert.alertHash || JSON.stringify(alert), alert]),
+    ).values(),
+  ];
   const serviceActions = (
     <>
       {trip && <DelayBadge seconds={delaySeconds} />}
       <BoardingAction
-          route={route}
-          licensePlate={position?.licensePlate}
-          tripId={selection?.tripId}
-          vehicleId={selection?.vehicleId ?? position?.vehicleId}
-          tripName={trip?.tripShortName}
-          serviceDay={
-            selection?.serviceDay ??
-            (trip?.stoptimes?.[0]?.serviceDay != null
-              ? serviceDate(trip.stoptimes[0].serviceDay * 1000)
-              : undefined)
-          }
+        route={route}
+        licensePlate={position?.licensePlate}
+        tripId={selection?.tripId}
+        vehicleId={selection?.vehicleId ?? position?.vehicleId}
+        tripName={trip?.tripShortName}
+        serviceDay={
+          selection?.serviceDay ??
+          (trip?.stoptimes?.[0]?.serviceDay != null
+            ? serviceDate(trip.stoptimes[0].serviceDay * 1000)
+            : undefined)
+        }
       />
       {routeId && (
         <Button
           icon={Route}
           variant="surface"
+          size="small"
           label={t('view_route')}
           onPress={() => {
             useMapStore.getState().setSelectedRouteId(routeId);
@@ -163,18 +172,33 @@ export function TripPanel() {
   return (
     <View style={{ flex: 1 }}>
       <PanelHeader
+        loading={query.isPending && !trip}
+        skeletonHasRoute
         bkk={isBkkRoute(route)}
         boarding={frontDoor ? 'front-door' : 'none'}
         title={headsign.destination || headsign.notices.join(' · ') || t('trip_details')}
-        subtitle={[headsign.destination ? headsign.notices.join(' · ') : '', cleanTransitLabel(trip?.tripShortName)].filter(Boolean).join(' · ')}
+        subtitle={[
+          headsign.destination ? headsign.notices.join(' · ') : '',
+          cleanTransitLabel(trip?.tripShortName),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         routeLabel={route?.shortName}
         mode={route?.mode}
         color={color}
         headerActions={
-          previousTrips.length ? <Button size="icon" icon={ArrowLeft} label={t('back_to_previous_trip')}
-            onPress={useMapStore.getState().goBackToTrip} /> : previous ? (
+          previousTrips.length ? (
             <Button
               size="icon"
+              variant="ghost"
+              icon={ArrowLeft}
+              label={t('back_to_previous_trip')}
+              onPress={useMapStore.getState().goBackToTrip}
+            />
+          ) : previous ? (
+            <Button
+              size="icon"
+              variant="ghost"
               icon={ArrowLeft}
               label={t('back_to_stop')}
               onPress={useMapStore.getState().goBackToStop}
@@ -193,51 +217,79 @@ export function TripPanel() {
           keyExtractor={(item) => item.key}
           initialNumToRender={18}
           header={
-            <>
-              {trip && departureEpoch != null && <StartsInBanner departureEpoch={departureEpoch} />}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: 6,
-                  paddingHorizontal: 10,
-                  paddingVertical: 8,
-                  borderBottomWidth: 1,
-                  borderColor: c.border,
-                }}
-              >
-                {serviceActions}
-              </View>
-              {!!alerts.length && <Disclosure variant="section" title={t('alerts_count', { count: alerts.length })}>
-                {alerts.map((alert, index) => <AlertCard key={alert.id || alert.alertHash || index} alert={alert} />)}
-              </Disclosure>}
-              {frontDoor && <FrontDoorNotice />}
-              {position && (
-                <Disclosure variant="section" title={t('vehicle_info')}>
-                  <VehicleDetails position={position} />
-                </Disclosure>
-              )}
-              {(trip?.infoServices?.some((service) => service.displayable) || trip?.serviceDescriptions?.some((description) => cleanTransitLabel(description).trim())) && (
-                <View style={{ paddingVertical: 10, gap: 8 }}>
-                  <TripAmenities services={trip?.infoServices} />
-                  {trip?.serviceDescriptions?.map((description, i) => {
-                    const label = cleanTransitLabel(description).trim();
-                    return label ? (
-                      <Text key={i} style={{ color: c.secondary, paddingHorizontal: 10, fontSize: 14, lineHeight: 20 }}>
-                        {t('operating_days')}: {label}
-                      </Text>
-                    ) : null;
-                  })}
+            query.isPending && !trip ? (
+              <>
+                <SkeletonActionStrip />
+                <View style={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 }}>
+                  <Skeleton width={118} height={11} radius={2} />
                 </View>
-              )}
-              {trip && (
-                <>
-                  <Section title={t('stops')} style={{ paddingHorizontal: 12, paddingTop: 16, paddingBottom: 8, includeFontPadding: false }} />
-                  {!!trip.stoptimes?.length && <TripTimelineHeader mode={route?.mode} showPlatform={showPlatforms} />}
-                </>
-              )}
-            </>
+              </>
+            ) : (
+              <>
+                {trip && departureEpoch != null && <StartsInBanner departureEpoch={departureEpoch} />}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    backgroundColor: c.surface,
+                    borderBottomWidth: 1,
+                    borderColor: c.border,
+                  }}
+                >
+                  {serviceActions}
+                </View>
+                {!!alerts.length && (
+                  <Disclosure variant="section" title={t('alerts_count', { count: alerts.length })}>
+                    {alerts.map((alert, index) => (
+                      <AlertCard key={alert.id || alert.alertHash || index} alert={alert} />
+                    ))}
+                  </Disclosure>
+                )}
+                {frontDoor && <FrontDoorNotice />}
+                {position && (
+                  <Disclosure variant="section" title={t('vehicle_info')}>
+                    <VehicleDetails position={position} />
+                  </Disclosure>
+                )}
+                {(trip?.infoServices?.some((service) => service.displayable) ||
+                  trip?.serviceDescriptions?.some((description) => cleanTransitLabel(description).trim())) && (
+                  <View style={{ paddingVertical: 10, gap: 8, borderBottomWidth: 1, borderColor: c.border }}>
+                    <TripAmenities services={trip?.infoServices} />
+                    {trip?.serviceDescriptions?.map((description, i) => {
+                      const label = cleanTransitLabel(description).trim();
+                      return label ? (
+                        <Text
+                          key={i}
+                          style={{ color: c.secondary, paddingHorizontal: 14, fontSize: 13, lineHeight: 18 }}
+                        >
+                          {t('operating_days')}: {label}
+                        </Text>
+                      ) : null;
+                    })}
+                  </View>
+                )}
+                {trip && (
+                  <>
+                    <Section
+                      title={t('stops')}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingTop: 10,
+                        paddingBottom: 4,
+                        includeFontPadding: false,
+                      }}
+                    />
+                    {!!trip.stoptimes?.length && (
+                      <TripTimelineHeader mode={route?.mode} showPlatform={showPlatforms} />
+                    )}
+                  </>
+                )}
+              </>
+            )
           }
           emptyMessage={t(trip ? 'no_stop_info' : 'no_trip_info')}
           renderItem={({ item, index }) => (
@@ -252,8 +304,19 @@ export function TripPanel() {
               onSelect={() => {
                 const id = 'gtfsId' in item.stop ? item.stop.gtfsId || item.stop.id : item.stop.id;
                 if (id) {
-                  const arrival = item.time && (stopTiming(item.time, 'arrivals').epoch ?? stopTiming(item.time, 'departures').epoch);
-                  useStopPreview.setState({ board: { id, tab: 'departures', fromVehicle: true, ...(selection ? { vehicle: selection } : {}), ...(arrival != null ? { at: arrival } : {}) } });
+                  const arrival =
+                    item.time &&
+                    (stopTiming(item.time, 'arrivals').epoch ??
+                      stopTiming(item.time, 'departures').epoch);
+                  useStopPreview.setState({
+                    board: {
+                      id,
+                      tab: 'departures',
+                      fromVehicle: true,
+                      ...(selection ? { vehicle: selection } : {}),
+                      ...(arrival != null ? { at: arrival } : {}),
+                    },
+                  });
                   useMapStore.getState().setSelectedStopId(id);
                   if (validCoordinates(item.stop.lon, item.stop.lat))
                     useMapStore.getState().flyTo([item.stop.lon!, item.stop.lat!], 15);
@@ -261,16 +324,18 @@ export function TripPanel() {
               }}
             />
           )}
-          ListFooterComponent={<>
-            <TripContinuation continuation={continuation} />
-            {trip?.route?.agency?.name ? (
-              <Text style={{ padding: 10, color: c.secondary, fontSize: 14, lineHeight: 20 }}>
-                {trip.route.agency.name}
-              </Text>
-            ) : (
-              <View style={{ height: 16 }} />
-            )}
-          </>}
+          ListFooterComponent={
+            <>
+              <TripContinuation continuation={continuation} />
+              {trip?.route?.agency?.name ? (
+                <Text style={{ padding: 14, color: c.muted, fontSize: 12.5, lineHeight: 18 }}>
+                  {trip.route.agency.name}
+                </Text>
+              ) : (
+                <View style={{ height: 16 }} />
+              )}
+            </>
+          }
         />
       </TimelineLayers.Provider>
     </View>

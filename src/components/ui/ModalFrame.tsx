@@ -8,8 +8,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { useViewport } from '~/hooks/useViewport';
-import { radii, useTheme } from '~/lib/theme';
+import { elevation, radii, useTheme } from '~/lib/theme';
 import { Card } from './Card';
 
 export function Backdrop({
@@ -54,6 +55,38 @@ function ModalPanel({
   const c = useTheme();
   const task = presentation === 'task';
   const full = task && width < 768;
+  const card = (
+    <Card
+      testID={testID}
+      accessibilityViewIsModal
+      {...(Platform.OS === 'web' ? ({ className: 'merre-modal-enter' } as object) : {})}
+      style={[
+        {
+          width: full ? width : Math.min(width - 24, task ? 680 : maxWidth),
+          ...(task
+            ? {
+                flex: 1,
+                maxHeight: full
+                  ? undefined
+                  : Math.min(800, height - insets.top - insets.bottom - 24),
+              }
+            : {}),
+          ...(!task
+            ? { maxHeight: Math.round((height - insets.top - insets.bottom - 24) * 0.88) }
+            : {}),
+          flexShrink: 1,
+          borderRadius: full ? 0 : radii.sheet,
+          borderWidth: full ? 0 : 1,
+          boxShadow: full ? 'none' : elevation.panel,
+          overflow: 'hidden',
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Card>
+  );
+
   return (
     <KeyboardAvoidingView
       behavior={
@@ -70,30 +103,20 @@ function ModalPanel({
       }}
     >
       {!full && <Backdrop onPress={onClose} />}
-      <Card
-        testID={testID}
-        accessibilityViewIsModal
-        style={[
-          {
-            width: full ? width : Math.min(width - 24, task ? 680 : maxWidth),
-            ...(task
-              ? {
-                  flex: 1,
-                  maxHeight: full
-                    ? undefined
-                    : Math.min(800, height - insets.top - insets.bottom - 24),
-                }
-              : {}),
-            ...(!task ? { maxHeight: height - insets.top - insets.bottom - 24 } : {}),
-            flexShrink: 1,
-            borderRadius: full ? 0 : radii.sheet,
-            overflow: 'hidden',
-          },
-          style,
-        ]}
-      >
-        {children}
-      </Card>
+      {Platform.OS === 'web' ? (
+        card
+      ) : (
+        <Animated.View
+          pointerEvents="box-none"
+          entering={FadeInDown.duration(220)
+            .easing(Easing.bezier(0.16, 1, 0.3, 1))
+            .withInitialValues({ opacity: 0, translateY: 12 })
+            .reduceMotion(ReduceMotion.System)}
+          style={{ width: '100%', flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        >
+          {card}
+        </Animated.View>
+      )}
     </KeyboardAvoidingView>
   );
 }

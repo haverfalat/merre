@@ -14,9 +14,9 @@ export function Select({ label, value, options, onChange }: SelectProps) {
       onChange={(event) => onChange(event.target.value)}
       style={{
         width: '100%',
-        minHeight: controls.target,
-        padding: '10px 12px',
-        border: `1px solid ${c.strong}`,
+        minHeight: controls.compact + 2,
+        padding: '8px 12px',
+        border: `1px solid ${c.border}`,
         borderRadius: radii.control,
         backgroundColor: c.surface,
         color: c.text,

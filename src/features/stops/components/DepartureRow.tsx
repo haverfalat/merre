@@ -12,7 +12,7 @@ import { TimeAndDelay } from '~/components/ui/transit/TimeAndDelay';
 import { PlatformCell } from '~/components/ui/transit/PlatformCell';
 import { BOARD_TABLE, stopBoardTableLayout } from '~/lib/transit-table';
 import { departurePresentation } from '~/features/stops/model/departure-presentation';
-import { fonts, useTheme } from '~/lib/theme';
+import { fonts, radii, useTheme } from '~/lib/theme';
 import type { BoardDirection } from '~/features/stops/model/station-board-model';
 
 export function DepartureRow({
@@ -33,7 +33,12 @@ export function DepartureRow({
   const prefetch = useTransitPrefetch();
   const warm = () => {
     const id = dep.trip?.gtfsId || dep.trip?.id;
-    if (id) prefetch({ kind: 'trip', id, day: dep.serviceDay != null ? serviceDate(dep.serviceDay * 1000) : undefined });
+    if (id)
+      prefetch({
+        kind: 'trip',
+        id,
+        day: dep.serviceDay != null ? serviceDate(dep.serviceDay * 1000) : undefined,
+      });
   };
   const c = useTheme();
   const { t } = useTranslation();
@@ -45,6 +50,7 @@ export function DepartureRow({
     now,
     event,
   );
+  const isNow = !canceled && minutes != null && minutes >= 0 && minutes <= 1;
   const countdown = canceled
     ? t('canceled')
     : minutes == null
@@ -56,9 +62,11 @@ export function DepartureRow({
           : showCountdown
             ? t(event === 'arrivals' ? 'arrival_in' : 'departure_in', { min: minutes })
             : time;
-  const displayCountdown = !canceled && minutes != null && minutes > 1 && showCountdown
-    ? t('departure_countdown', { min: minutes })
-    : countdown;
+  const displayCountdown =
+    !canceled && minutes != null && minutes > 1 && showCountdown
+      ? t('departure_countdown', { min: minutes })
+      : countdown;
+
   return (
     <ListRow
       accessibilityLabel={`${dep.routeLabel}, ${cleanTransitLabel(dep.headsign)}, ${countdown}, ${t(live ? 'estimated' : 'scheduled')}${dep.frontDoor ? `, ${t('front_door_boarding')}` : ''}`}
@@ -70,8 +78,8 @@ export function DepartureRow({
       style={({ pressed }) => ({
         paddingLeft: BOARD_TABLE.paddingLeft,
         paddingRight: BOARD_TABLE.paddingRight,
-        paddingVertical: 8,
-        minHeight: 64,
+        paddingVertical: 7,
+        minHeight: 54,
         borderBottomWidth: 1,
         borderColor: c.border,
         flexDirection: 'row',
@@ -80,8 +88,24 @@ export function DepartureRow({
         backgroundColor: pressed ? c.raised : next ? c.surface : 'transparent',
       })}
     >
-      <View style={{ flex: 1, minWidth: 0, flexDirection: reflow ? 'column' : 'row', gap: BOARD_TABLE.gap, alignItems: reflow ? 'stretch' : 'center' }}>
-        <View style={{ flexGrow: reflow ? 0 : 1, flexShrink: 1, flexBasis: reflow ? 'auto' : 0, minWidth: 0, gap: 4 }}>
+      <View
+        style={{
+          flex: 1,
+          minWidth: 0,
+          flexDirection: reflow ? 'column' : 'row',
+          gap: BOARD_TABLE.gap,
+          alignItems: reflow ? 'stretch' : 'center',
+        }}
+      >
+        <View
+          style={{
+            flexGrow: reflow ? 0 : 1,
+            flexShrink: 1,
+            flexBasis: reflow ? 'auto' : 0,
+            minWidth: 0,
+            gap: 4,
+          }}
+        >
           <RouteDestination
             leading="mode"
             label={dep.routeLabel}
@@ -99,20 +123,49 @@ export function DepartureRow({
             flexShrink: 0,
             width: reflow ? undefined : timeWidth,
             alignItems: reflow ? 'flex-start' : 'flex-end',
-            gap: 2,
+            gap: 3,
           }}
         >
-          <Text
-            style={{
-              fontSize: 18,
-              lineHeight: 24,
-              fontFamily: fonts.semibold,
-              fontVariant: ['tabular-nums'],
-              color: c[tone],
-            }}
-          >
-            {displayCountdown}
-          </Text>
+          {isNow ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 7,
+                paddingVertical: 2,
+                borderRadius: radii.badge,
+                backgroundColor: c.brandMuted,
+                borderWidth: 1,
+                borderColor: `${c.brand}50`,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 13,
+                  lineHeight: 18,
+                  fontFamily: fonts.semibold,
+                  fontVariant: ['tabular-nums'],
+                  color: c.brand,
+                }}
+              >
+                {displayCountdown}
+              </Text>
+            </View>
+          ) : (
+            <Text
+              style={{
+                fontSize: 17,
+                lineHeight: 22,
+                fontFamily: fonts.semibold,
+                fontVariant: ['tabular-nums'],
+                letterSpacing: -0.3,
+                color: c[tone],
+                textDecorationLine: canceled ? 'line-through' : 'none',
+              }}
+            >
+              {displayCountdown}
+            </Text>
+          )}
           <View
             style={{
               flexDirection: 'row',
@@ -126,7 +179,7 @@ export function DepartureRow({
             <TimeAndDelay
               label={showCountdown || canceled ? time : undefined}
               seconds={delaySeconds}
-              size={13}
+              size={12.5}
               color={c[tone]}
               canceled={canceled}
             />

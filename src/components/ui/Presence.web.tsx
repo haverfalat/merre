@@ -19,26 +19,65 @@ export function Presence({ visible, preset = 'fade', entering, exiting, children
       if (!visible) queueMicrotask(() => { if (!canceled) setPresent(false); });
       return () => { canceled = true; };
     }
-    const distance = preset === 'sheet' ? element.getBoundingClientRect().height + 24
-      : preset === 'dropdown' ? -8 : preset === 'popup' ? 8 : preset === 'content' ? 4 : 0;
-    const hidden = { opacity: 0, transform: preset === 'sidebar' ? 'translateX(-16px)' : `translateY(${distance}px)` };
-    const shown = { opacity: 1, transform: 'translateY(0)' };
+    const distance =
+      preset === 'sheet'
+        ? element.getBoundingClientRect().height + 24
+        : preset === 'dropdown'
+          ? -8
+          : preset === 'popup'
+            ? 8
+            : preset === 'content'
+              ? 6
+              : 0;
+    const hiddenTransform =
+      preset === 'sidebar'
+        ? 'translateX(-22px)'
+        : preset === 'popup'
+          ? `translateY(${distance}px) scale(0.975)`
+          : preset === 'dropdown'
+            ? `translateY(${distance}px) scale(0.99)`
+            : `translateY(${distance}px)`;
+    const shownTransform =
+      preset === 'sidebar'
+        ? 'translateX(0)'
+        : preset === 'popup' || preset === 'dropdown'
+          ? 'translateY(0) scale(1)'
+          : 'translateY(0)';
+    const hidden = { opacity: preset === 'sheet' ? 1 : 0, transform: hiddenTransform };
+    const shown = { opacity: 1, transform: shownTransform };
     const animation = element.animate(visible ? [hidden, shown] : [shown, hidden], {
-      duration: visible ? 200 : 150,
-      easing: visible ? 'cubic-bezier(0.22, 1, 0.36, 1)' : 'ease-in',
+      duration: visible
+        ? preset === 'sidebar' || preset === 'sheet'
+          ? 270
+          : preset === 'content'
+            ? 230
+            : 210
+        : 155,
+      easing: visible ? 'cubic-bezier(0.16, 1, 0.3, 1)' : 'cubic-bezier(0.4, 0, 1, 1)',
       fill: 'both',
     });
     let canceled = false;
-    void animation.finished.then(() => {
-      if (!canceled) {
-        if (!visible) setPresent(false);
-        else animation.cancel();
-      }
-    }).catch(() => {});
-    return () => { canceled = true; animation.cancel(); };
+    void animation.finished
+      .then(() => {
+        if (!canceled) {
+          if (!visible) setPresent(false);
+          else animation.cancel();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      canceled = true;
+      animation.cancel();
+    };
   }, [visible, present, preset]);
-  return present ? <View {...props} ref={root}
-    pointerEvents={visible ? props.pointerEvents : 'none'} aria-hidden={!visible || props['aria-hidden']}>
-    {visible ? children : content}
-  </View> : null;
+  return present ? (
+    <View
+      {...props}
+      ref={root}
+      pointerEvents={visible ? props.pointerEvents : 'none'}
+      aria-hidden={!visible || props['aria-hidden']}
+    >
+      {visible ? children : content}
+    </View>
+  ) : null;
 }

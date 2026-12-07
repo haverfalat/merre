@@ -53,6 +53,7 @@ export function withBkk(mav: TransitClient, { signal }: TransitRequest): Transit
         bounds.neLon >= 18.90 && bounds.swLon <= 19.35;
       if (!budapest) return mav.stopsInBounds(bounds);
       const metroPromise = attempt(() => bkk.metroStops());
+      metroPromise.catch(() => {});
       const national = await attempt(() => mav.stopsInBounds(bounds));
       const metro = await Promise.race([
         metroPromise,
@@ -68,6 +69,7 @@ export function withBkk(mav: TransitClient, { signal }: TransitRequest): Transit
         bounds.neLat >= 47.32 && bounds.swLat <= 47.66 && bounds.neLon >= 18.90 && bounds.swLon <= 19.35 &&
         modes.some((mode) => ['BUS', 'TRAM', 'TROLLEYBUS', 'SUBWAY', 'SUBURBAN_RAILWAY', 'FERRY'].includes(mode));
       const nationalPromise = attempt(() => mav.vehiclesInBounds(bounds, modes));
+      nationalPromise.catch(() => {});
       const local = direct
         ? await attempt(() => bkk.vehiclesInBounds(bounds))
         : { value: [] as VehiclePosition[] };

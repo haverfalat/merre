@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { Button } from '~/components/ui/Button';
 import { Text } from '~/components/ui/Text';
@@ -28,7 +28,6 @@ export default function PresentationScreen() {
   const accounts = useTicketAccounts((s) => s.accounts);
   const { t } = useTranslation();
   const c = useTheme();
-  const insets = useSafeAreaInsets();
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const [now, setNow] = useState(() => Date.now());
   const [elapsed, setElapsed] = useState(() => performance.now());
@@ -83,9 +82,48 @@ export default function PresentationScreen() {
     '</body>',
     `<script>window.addEventListener('budapestgo:close',function(){window.ReactNativeWebView.postMessage('close');});</script></body>`,
   );
+  const showHeaderBar = !presentation?.embeddedClose || !valid || failed;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.card }}>
       <StatusBar hidden />
+      {showHeaderBar && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            minHeight: 44,
+            backgroundColor: c.card,
+            borderBottomWidth: 1,
+            borderColor: c.border,
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            style={{
+              flex: 1,
+              fontFamily: fonts.semibold,
+              fontSize: 15,
+              lineHeight: 20,
+              color: c.text,
+            }}
+          >
+            {presentation?.title || t('tickets_wallet')}
+          </Text>
+          <Button
+            icon={X}
+            iconSize={17}
+            variant="ghost"
+            label={t('tickets_close')}
+            size="icon"
+            onPress={close}
+            style={{ width: 34, height: 34, minWidth: 34, minHeight: 34 }}
+          />
+        </View>
+      )}
       {valid && foreground && !failed ? (
         <WebView
           key={page}
@@ -121,29 +159,68 @@ export default function PresentationScreen() {
                 ? t('tickets_missing_presentation')
                 : now >= presentation.expiresAt || elapsed >= monotonicExpiresAt
                   ? t('tickets_expired')
-                  : foreground && !valid ? t('tickets_missing_presentation') : ''}
+                  : foreground && !valid
+                    ? t('tickets_missing_presentation')
+                    : ''}
           </Text>
         </View>
       )}
-      {(items.length > 1 || incomplete) && <View style={{ padding: 12, gap: 8, backgroundColor: c.card,
-        borderTopWidth: 1, borderColor: c.border }}>
-        {incomplete && <Text style={{ color: c.danger, fontSize: 14, lineHeight: 20 }}>
-          {t('tickets_batch_incomplete', incomplete)}
-        </Text>}
-        {items.length > 1 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
-          <Button style={{ flexGrow: 1, flexBasis: 100 }} label={t('tickets_previous')} disabled={page === 0} onPress={() => { setFailed(false); setPage(page - 1); }} />
-          <Text style={{ color: c.secondary, fontFamily: fonts.medium, fontVariant: ['tabular-nums'], textAlign: 'center', flexShrink: 0 }}>{page + 1} / {items.length}</Text>
-          <Button style={{ flexGrow: 1, flexBasis: 100 }} label={t('tickets_next')} disabled={page === items.length - 1} onPress={() => { setFailed(false); setPage(page + 1); }} />
-        </View>}
-      </View>}
-      {(!presentation?.embeddedClose || !valid || failed) && (
-        <View style={{ position: 'absolute', top: insets.top + 4, right: insets.right + 4 }}>
-          <Button
-            icon={X}
-            label={t('tickets_close')}
-            size="icon"
-            onPress={close}
-          />
+      {(items.length > 1 || incomplete) && (
+        <View
+          style={{
+            padding: 12,
+            gap: 8,
+            backgroundColor: c.card,
+            borderTopWidth: 1,
+            borderColor: c.border,
+          }}
+        >
+          {incomplete && (
+            <Text style={{ color: c.danger, fontSize: 14, lineHeight: 20 }}>
+              {t('tickets_batch_incomplete', incomplete)}
+            </Text>
+          )}
+          {items.length > 1 && (
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: 8,
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Button
+                style={{ flexGrow: 1, flexBasis: 100 }}
+                label={t('tickets_previous')}
+                disabled={page === 0}
+                onPress={() => {
+                  setFailed(false);
+                  setPage(page - 1);
+                }}
+              />
+              <Text
+                style={{
+                  color: c.secondary,
+                  fontFamily: fonts.medium,
+                  fontVariant: ['tabular-nums'],
+                  textAlign: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                {page + 1} / {items.length}
+              </Text>
+              <Button
+                style={{ flexGrow: 1, flexBasis: 100 }}
+                label={t('tickets_next')}
+                disabled={page === items.length - 1}
+                onPress={() => {
+                  setFailed(false);
+                  setPage(page + 1);
+                }}
+              />
+            </View>
+          )}
         </View>
       )}
     </SafeAreaView>

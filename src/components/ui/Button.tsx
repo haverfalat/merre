@@ -1,8 +1,10 @@
-import { Check, type LucideIcon } from 'lucide-react-native';
-import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
+import { Check, Loader2, type LucideIcon } from 'lucide-react-native';
+import { Pressable, StyleSheet, type PressableProps } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { feedback } from '~/lib/feedback';
-import { controls, fonts, radii, stroke, useTheme } from '~/lib/theme';
+import { controls, fonts, motion, radii, stroke, useTheme } from '~/lib/theme';
 import { useDensity } from './Density';
+import { SpinView } from './Motion';
 import { Text } from './Text';
 
 export interface ButtonProps extends PressableProps {
@@ -25,6 +27,8 @@ export function Button({
   variant = 'surface',
   style,
   onPress,
+  onPressIn,
+  onPressOut,
   textColor,
   loading,
   accessibilityState,
@@ -32,13 +36,31 @@ export function Button({
 }: ButtonProps) {
   const c = useTheme();
   const compact = useDensity() === 'compact';
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
   const target = compact ? controls.compact : controls.target;
   const filled = variant === 'primary' || variant === 'destructive';
   const color =
     textColor ||
-    (variant === 'destructive' ? c.danger : filled ? c.onAccent : selected ? c.brand : variant === 'text' ? c.text : c.secondary);
+    (variant === 'destructive'
+      ? c.danger
+      : filled
+        ? c.onAccent
+        : selected
+          ? c.brand
+          : variant === 'text'
+            ? c.text
+            : c.secondary);
   const transparent = variant === 'ghost' || variant === 'text';
   const disabled = !!(props.disabled || loading);
+  const resolvedIconSize = iconSize ?? (compact ? controls.iconSmall : controls.icon);
+
+  const animatedScale = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }],
+  }));
+
+  const SpinnerIcon = Icon ?? Loader2;
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -55,6 +77,14 @@ export function Button({
         disabled,
         busy: loading || accessibilityState?.busy,
       }}
+      onPressIn={(event) => {
+        if (!reduced && !disabled) scale.set(withSpring(0.955, motion.springSnappy));
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        if (!reduced) scale.set(withSpring(1, motion.springSnappy));
+        onPressOut?.(event);
+      }}
       onPress={(event) => {
         feedback();
         onPress?.(event);
@@ -65,10 +95,9 @@ export function Button({
           minHeight: target,
           minWidth: target,
           paddingVertical: compact ? 4 : 8,
-          paddingHorizontal: compact ? 8 : 12,
-          gap: compact ? 5 : 8,
+          paddingHorizontal: compact ? 9 : 13,
           ...(size === 'icon'
-            ? { width: target, height: target, paddingHorizontal: 0, gap: 0 }
+            ? { width: target, height: target, paddingHorizontal: 0 }
             : {}),
           borderWidth: variant === 'surface' ? stroke.separator : 0,
           borderColor: selected ? c.brand : c.border,
@@ -84,56 +113,69 @@ export function Button({
                 ? c.dangerMuted
                 : selected
                   ? c.brandMuted
-                  : c.surface,
-          opacity: disabled && !loading ? 0.45 : state.pressed ? 0.75 : 1,
+                  : state.pressed
+                    ? c.raised
+                    : c.surface,
+          opacity: disabled && !loading ? 0.42 : 1,
         },
         typeof style === 'function' ? style(state) : style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator size="small" color={color} style={styles.indicator} />
-      ) : (
-        Icon && <Icon size={iconSize ?? (compact ? controls.iconSmall : controls.icon)} strokeWidth={stroke.icon} color={color} />
-      )}
-      {size !== 'icon' && (
-        <Text
-          style={{
-            fontSize: compact || size === 'small' ? 13 : 14,
-            lineHeight: 20,
-            includeFontPadding: false,
-            textAlign: 'center',
+      <Animated.View
+        style={[
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: size === 'icon' ? 0 : compact ? 5 : 7,
             flexShrink: 1,
-            fontFamily: fonts.semibold,
-            color,
-          }}
-        >
-          {label}
-        </Text>
-      )}
-      {selected !== undefined && size !== 'icon' && (
-        <Check size={14} color={color} style={{ opacity: selected ? 1 : 0 }} />
-      )}
+          },
+          animatedScale,
+        ]}
+      >
+        {loading ? (
+          <SpinView spinning>
+            <SpinnerIcon size={resolvedIconSize} strokeWidth={stroke.icon} color={color} />
+          </SpinView>
+        ) : (
+          Icon && <Icon size={resolvedIconSize} strokeWidth={stroke.icon} color={color} />
+        )}
+        {size !== 'icon' && (
+          <Text
+            style={{
+              fontSize: compact || size === 'small' ? 13 : 14,
+              lineHeight: 19,
+              includeFontPadding: false,
+              textAlign: 'center',
+              flexShrink: 1,
+              fontFamily: fonts.semibold,
+              letterSpacing: -0.1,
+              color,
+            }}
+          >
+            {label}
+          </Text>
+        )}
+        {selected !== undefined && size !== 'icon' && (
+          <Check size={14} color={color} style={{ opacity: selected ? 1 : 0 }} />
+        )}
+      </Animated.View>
       {selected && size === 'icon' && (
-        <Check size={11} color={color} style={{ position: 'absolute', bottom: 3, right: 3 }} />
+        <Check size={10} strokeWidth={2.5} color={color} style={{ position: 'absolute', bottom: 3, right: 3 }} />
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  indicator: {
-    width: 16,
-    height: 16,
-    transform: [{ scale: 0.8 }],
-  },
   button: {
     minWidth: 44,
     paddingVertical: 8,
     borderRadius: radii.control,
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 7,
   },
 });

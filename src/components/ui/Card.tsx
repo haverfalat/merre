@@ -17,8 +17,6 @@ export function Card({
       style={[
         {
           backgroundColor: tone === 'warning' ? c.warningMuted : c[surface],
-          borderWidth: tone === 'warning' ? 1 : 0,
-          borderColor: tone === 'warning' ? c.warning : c.border,
           borderRadius: radii.card,
         },
         style,

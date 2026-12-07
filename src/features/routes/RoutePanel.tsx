@@ -8,7 +8,7 @@ import { getRouteColor } from '@/lib/transit/colors';
 import { isBkkRoute } from '@/lib/transit/agency';
 import { formatDuration } from '@/lib/transit/time/format';
 import { useMapStore } from '@/store/useMapStore';
-import { Platform, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { platformColumnWidth } from '~/lib/transit-table';
 import { PlatformCell } from '~/components/ui/transit/PlatformCell';
 import { TableHeader } from '~/components/ui/TableHeader';
@@ -20,10 +20,10 @@ import { Button } from '~/components/ui/Button';
 import { QueryList } from '~/components/ui/QueryList';
 import { Section } from '~/components/ui/Section';
 import { Select } from '~/components/ui/Select';
+import { SkeletonRouteMeta } from '~/components/ui/Skeleton';
 import { Text } from '~/components/ui/Text';
 import { TransitLabel } from '~/components/ui/transit/TransitLabel';
 import { routeDirectionDetails } from '~/features/routes/model/route-direction';
-import { BoardingAction } from '~/features/tickets/components/BoardingAction';
 import { useTheme } from '~/lib/theme';
 
 export function RoutePanel() {
@@ -44,13 +44,14 @@ export function RoutePanel() {
   return (
     <View style={{ flex: 1 }}>
       <PanelHeader
+        loading={query.isPending && !route}
+        skeletonHasRoute
         bkk={isBkkRoute(route)}
         title={(pattern?.reference ? routeDirectionDetails(pattern).title : undefined) || pattern?.headsign || pattern?.stops?.at(-1)?.name || route?.longName || t('route')}
         subtitle={[pattern?.loopVia ? t('loop_route') : '', route?.agency?.name].filter(Boolean).join(' · ')}
         routeLabel={route?.shortName}
         mode={route?.mode}
         color={color}
-        actions={Platform.OS !== 'web' ? <BoardingAction route={route} /> : undefined}
       />
       <QueryList
         loadingVariant="timeline"
@@ -60,88 +61,92 @@ export function RoutePanel() {
         keyExtractor={(stop, i) => `${stop.id}-${i}`}
         alerts={route?.alerts}
         header={
-          <>
-            {route && (route.patterns?.length ?? 0) > 1 && (
-              <>
-                <Section title={t('route_directions')} />
-                <View style={{ paddingHorizontal: 10, paddingBottom: 6 }}>
-                  <Select
-                    label={t('select_direction')}
-                    value={pattern?.id || ''}
-                    options={(route.patterns ?? []).map((p) => {
-                      const details = routeDirectionDetails(p);
-                      return {
-                        value: p.id || '',
-                        label: details.title || t('route'),
-                        description: [
-                          details.count > 0 && t('route_stop_count', { count: details.count }),
-                          details.codes.length > 0 &&
-                            t('route_trip_codes', { codes: details.codes.join(', ') }),
-                        ]
-                          .filter(Boolean)
-                          .join('\n'),
-                      };
-                    })}
-                    onChange={useMapStore.getState().setSelectedPatternId}
-                  />
-                </View>
-              </>
-            )}
-            {route && (
-              <Disclosure title={t('planner_ride_details')}>
-                <View style={{ padding: 10, gap: 6, backgroundColor: c.surface }}>
-                  {!!pattern?.stops?.length && (
-                    <View style={{ gap: 3 }}>
-                      <Text style={{ color: c.secondary, fontSize: 14, lineHeight: 20 }}>
-                        {t('route_from')}{' '}
-                        <TransitLabel
-                          html={pattern.stops[0].name || pattern.fromStopName || '?'}
-                          placeName
-                          style={{ fontSize: 14, color: c.text }}
-                        />
-                      </Text>
-                      <Text style={{ color: c.secondary, fontSize: 14, lineHeight: 20 }}>
-                        {t('route_to')}{' '}
-                        <TransitLabel
-                          html={pattern.stops.at(-1)?.name || pattern.headsign || '?'}
-                          placeName
-                          style={{ fontSize: 14, color: c.text }}
-                        />
-                      </Text>
-                    </View>
-                  )}
-                  {!!route.desc && (
-                    <TransitLabel html={route.desc} style={{ color: c.secondary, fontSize: 14, lineHeight: 20 }} />
-                  )}
-                  <Text style={{ fontSize: 14, color: c.secondary }}>
-                    {t('route_stop_count', { count: pattern?.stops?.length ?? 0 })}
-                    {durationLabel ? ` · ${t('route_duration', { duration: durationLabel })}` : ''}
-                  </Text>
-                  <Text style={{ fontSize: 14, lineHeight: 20, color: c.secondary }}>
-                    {t(
-                      timetable.isFetching && !timetable.data
-                        ? 'route_timing_loading'
-                        : timetable.data?.totalMinutes != null
-                          ? 'route_timing_note'
-                          : pattern?.reference ? 'reference_timing_note' : 'route_timing_unavailable',
-                    )}
-                  </Text>
-                  {timetable.isError && (
-                    <Button
-                      label={t('retry')}
-                      onPress={() => {
-                        void timetable.refetch();
-                      }}
+          query.isPending && !route ? (
+            <SkeletonRouteMeta />
+          ) : (
+            <>
+              {route && (route.patterns?.length ?? 0) > 1 && (
+                <>
+                  <Section title={t('route_directions')} />
+                  <View style={{ paddingHorizontal: 10, paddingBottom: 6 }}>
+                    <Select
+                      label={t('select_direction')}
+                      value={pattern?.id || ''}
+                      options={(route.patterns ?? []).map((p) => {
+                        const details = routeDirectionDetails(p);
+                        return {
+                          value: p.id || '',
+                          label: details.title || t('route'),
+                          description: [
+                            details.count > 0 && t('route_stop_count', { count: details.count }),
+                            details.codes.length > 0 &&
+                              t('route_trip_codes', { codes: details.codes.join(', ') }),
+                          ]
+                            .filter(Boolean)
+                            .join('\n'),
+                        };
+                      })}
+                      onChange={useMapStore.getState().setSelectedPatternId}
                     />
-                  )}
-                </View>
-              </Disclosure>
-            )}
-            {showPlatforms && <TableHeader size="compact" style={{ paddingLeft: 41 }} columns={[
-              { key: 'station', label: t('station') },
-              { key: 'platform', label: t('platform_short'), accessibilityLabel: t('platform'), width: platformColumnWidth(fontScale), align: 'center' },
-            ]} />}
-          </>
+                  </View>
+                </>
+              )}
+              {route && (
+                <Disclosure title={t('planner_ride_details')}>
+                  <View style={{ padding: 10, gap: 6, backgroundColor: c.surface }}>
+                    {!!pattern?.stops?.length && (
+                      <View style={{ gap: 3 }}>
+                        <Text style={{ color: c.secondary, fontSize: 14, lineHeight: 20 }}>
+                          {t('route_from')}{' '}
+                          <TransitLabel
+                            html={pattern.stops[0].name || pattern.fromStopName || '?'}
+                            placeName
+                            style={{ fontSize: 14, color: c.text }}
+                          />
+                        </Text>
+                        <Text style={{ color: c.secondary, fontSize: 14, lineHeight: 20 }}>
+                          {t('route_to')}{' '}
+                          <TransitLabel
+                            html={pattern.stops.at(-1)?.name || pattern.headsign || '?'}
+                            placeName
+                            style={{ fontSize: 14, color: c.text }}
+                          />
+                        </Text>
+                      </View>
+                    )}
+                    {!!route.desc && (
+                      <TransitLabel html={route.desc} style={{ color: c.secondary, fontSize: 14, lineHeight: 20 }} />
+                    )}
+                    <Text style={{ fontSize: 14, color: c.secondary }}>
+                      {t('route_stop_count', { count: pattern?.stops?.length ?? 0 })}
+                      {durationLabel ? ` · ${t('route_duration', { duration: durationLabel })}` : ''}
+                    </Text>
+                    <Text style={{ fontSize: 14, lineHeight: 20, color: c.secondary }}>
+                      {t(
+                        timetable.isFetching && !timetable.data
+                          ? 'route_timing_loading'
+                          : timetable.data?.totalMinutes != null
+                            ? 'route_timing_note'
+                            : pattern?.reference ? 'reference_timing_note' : 'route_timing_unavailable',
+                      )}
+                    </Text>
+                    {timetable.isError && (
+                      <Button
+                        label={t('retry')}
+                        onPress={() => {
+                          void timetable.refetch();
+                        }}
+                      />
+                    )}
+                  </View>
+                </Disclosure>
+              )}
+              {showPlatforms && <TableHeader size="compact" style={{ paddingLeft: 41 }} columns={[
+                { key: 'station', label: t('station') },
+                { key: 'platform', label: t('platform_short'), accessibilityLabel: t('platform'), width: platformColumnWidth(fontScale), align: 'center' },
+              ]} />}
+            </>
+          )
         }
         emptyMessage={t(route ? 'no_route_stops' : 'no_route_detail')}
         renderItem={({ item: stop, index }) => {

@@ -1,5 +1,9 @@
-import { MIN_SHEET_HEIGHT, mobileSheetFraction, mobileSheetHeight, mobileSheetSnaps } from '@/lib/mobile-sheet';
-import { motion } from '~/lib/theme';
+import {
+  MIN_SHEET_HEIGHT,
+  mobileSheetFraction,
+  mobileSheetHeight,
+  mobileSheetSnaps,
+} from '@/lib/mobile-sheet';
 import { useUIStore } from '@/store/useUIStore';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Keyboard, PanResponder } from 'react-native';
@@ -13,6 +17,7 @@ export function useSheetGesture(height: number, visible = true) {
   const currentHeight = mobileSheetHeight(height, fraction, short);
   const [animatedHeight] = useState(() => new Animated.Value(currentHeight));
   const [dragStart] = useState(() => ({ height: currentHeight }));
+
   useEffect(() => {
     // Keep the outgoing drawer at its current height while its exit runs.
     if (!visible) {
@@ -23,18 +28,21 @@ export function useSheetGesture(height: number, visible = true) {
       animatedHeight.setValue(currentHeight);
       return;
     }
-    const animation = Animated.timing(animatedHeight, {
+    const animation = Animated.spring(animatedHeight, {
       toValue: currentHeight,
       useNativeDriver: false,
-      duration: motion.standard,
+      tension: 120,
+      friction: 17,
+      overshootClamping: false,
     });
     animation.start();
     return () => animation.stop();
   }, [animatedHeight, currentHeight, reduced, visible]);
+
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 5,
+        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 4,
         onPanResponderGrant: () => {
           Keyboard.dismiss();
           useUIStore.getState().setSearchFocused(false);
@@ -53,36 +61,43 @@ export function useSheetGesture(height: number, visible = true) {
             ),
           ),
         onPanResponderRelease: (_, gesture) => {
-          const projected = (dragStart.height - gesture.dy - gesture.vy * 80) / height;
+          const projected = (dragStart.height - gesture.dy - gesture.vy * 110) / height;
           const next = mobileSheetFraction(projected, short);
           useUIStore.getState().setMobileSheetFraction(next);
+          const target = mobileSheetHeight(height, next, short);
           if (reduced) {
-            animatedHeight.setValue(mobileSheetHeight(height, next, short));
+            animatedHeight.setValue(target);
             return;
           }
-          Animated.timing(animatedHeight, {
-            toValue: mobileSheetHeight(height, next, short),
+          Animated.spring(animatedHeight, {
+            toValue: target,
+            velocity: Math.max(-8, Math.min(8, -gesture.vy * 2)),
+            tension: 125,
+            friction: 17,
             useNativeDriver: false,
-            duration: motion.standard,
           }).start();
         },
         onPanResponderTerminate: () =>
-          Animated.timing(animatedHeight, {
+          Animated.spring(animatedHeight, {
             toValue: mobileSheetHeight(height, useUIStore.getState().mobileSheetFraction, short),
+            tension: 125,
+            friction: 17,
             useNativeDriver: false,
-            duration: reduced ? 0 : motion.standard,
           }).start(),
       }),
     [animatedHeight, dragStart, height, short, reduced],
   );
+
   const toggle = () =>
     useUIStore
       .getState()
       .setMobileSheetFraction(
         fraction >= snaps[2] ? snaps[1] : fraction <= snaps[0] ? snaps[1] : snaps[2],
       );
+
   return {
     fraction,
+    snaps,
     animatedHeight,
     pan,
     toggle,
