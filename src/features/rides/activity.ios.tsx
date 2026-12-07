@@ -9,14 +9,24 @@ export type RideDisplay = {
   status: string; nextTime: string;
   rows: { name: string; time: string; delay: string }[];
 };
+
 function RideLayout(props: RideDisplay) {
   'widget';
-  const badge = <Image systemName={props.symbol} size={14} color={props.ink}
-    modifiers={[frame({ width: 24, height: 24 }), background(props.color), clipShape('circle')]} />;
-  const line = <HStack spacing={4}>{badge}<Text modifiers={[font({ weight: 'bold' })]}>{props.route}</Text></HStack>;
+  const symbol = props?.symbol || 'bus.fill';
+  const color = props?.color || '#009EE3';
+  const ink = props?.ink || '#ffffff';
+  const route = props?.route || 'Merre';
+  const destination = props?.destination || '';
+  const status = props?.status || '';
+  const nextTime = props?.nextTime || '';
+  const rows = Array.isArray(props?.rows) ? props.rows : [];
+
+  const badge = <Image systemName={symbol} size={14} color={ink}
+    modifiers={[frame({ width: 24, height: 24 }), background(color), clipShape('circle')]} />;
+  const line = <HStack spacing={4}>{badge}<Text modifiers={[font({ weight: 'bold' })]}>{route}</Text></HStack>;
   const stops = <VStack alignment="leading" spacing={2}>
-    {props.rows.map((row, i) => <HStack key={i} spacing={5}>
-      <Image systemName={i === 0 ? 'circle.inset.filled' : 'circle'} size={9} color={props.color} />
+    {rows.map((row, i) => <HStack key={i} spacing={5}>
+      <Image systemName={i === 0 ? 'circle.inset.filled' : 'circle'} size={9} color={color} />
       <Text modifiers={[font({ size: 14 }), lineLimit(1)]}>{row.name}</Text>
       <Spacer />
       <Text modifiers={[font({ size: 12 }), monospacedDigit()]}>{row.delay}</Text>
@@ -26,12 +36,12 @@ function RideLayout(props: RideDisplay) {
   return {
     banner: <VStack alignment="leading" spacing={6} modifiers={[padding({ all: 10 })]}>
       <HStack spacing={5}>{line}<Image systemName="arrow.right" size={12} />
-        <Text modifiers={[font({ size: 16, weight: 'semibold' }), lineLimit(1)]}>{props.destination}</Text>
-      </HStack><Text modifiers={[font({ size: 12 })]}>{props.status}</Text>{stops}
+        <Text modifiers={[font({ size: 16, weight: 'semibold' }), lineLimit(1)]}>{destination}</Text>
+      </HStack><Text modifiers={[font({ size: 12 })]}>{status}</Text>{stops}
     </VStack>,
-    compactLeading: line, compactTrailing: <Text>{props.nextTime}</Text>, minimal: badge,
-    expandedLeading: line, expandedTrailing: <Text>{props.status}</Text>,
-    expandedBottom: <VStack alignment="leading"><Text modifiers={[lineLimit(1)]}>→ {props.destination}</Text>{stops}</VStack>,
+    compactLeading: line, compactTrailing: <Text>{nextTime}</Text>, minimal: badge,
+    expandedLeading: line, expandedTrailing: <Text>{status}</Text>,
+    expandedBottom: <VStack alignment="leading"><Text modifiers={[lineLimit(1)]}>→ {destination}</Text>{stops}</VStack>,
   };
 }
 export default createLiveActivity('TransitRide', RideLayout);
