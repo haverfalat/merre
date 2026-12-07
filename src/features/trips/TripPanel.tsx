@@ -7,8 +7,10 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { serviceDate, validCoordinates } from '@/lib/transit';
 import { isBkkRoute } from '@/lib/transit/agency';
 import { cleanTransitLabel } from '@/lib/transit/labels';
+import { formatDuration, formatServiceTime } from '@/lib/transit/time/format';
 import { useMapStore } from '@/store/useMapStore';
-import { ArrowLeft, Crosshair, Navigation, Route } from 'lucide-react-native';
+import { ArrowLeft, Clock, Crosshair, Navigation, Route } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PanelHeader } from '~/components/panels/PanelHeader';
 import { Disclosure } from '~/components/ui/Disclosure';
@@ -25,7 +27,68 @@ import { TripTimelineRow } from '~/features/trips/components/TripTimelineRow';
 import { VehicleDetails } from '~/features/trips/components/VehicleDetails';
 import { useTripPanel } from '~/features/trips/hooks/useTripPanel';
 import { BoardingAction } from '~/features/tickets/components/BoardingAction';
-import { useTheme } from '~/lib/theme';
+import { fonts, useTheme } from '~/lib/theme';
+
+function StartsInBanner({ departureEpoch }: { departureEpoch: number }) {
+  const { t, language } = useTranslation();
+  const c = useTheme();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, []);
+  const remaining = Math.ceil(departureEpoch - now / 1000);
+  if (remaining <= 0) return null;
+  const countdown =
+    remaining < 60
+      ? `${remaining} ${language === 'hu' ? 'mp' : 's'}`
+      : remaining < 3600
+        ? `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
+        : formatDuration(Math.ceil(remaining / 60), t);
+  const label = t('trip_starts_in', { duration: countdown });
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        backgroundColor: c.brandMuted,
+        borderBottomWidth: 1,
+        borderColor: c.border,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1, minWidth: 0 }}>
+        <Clock size={16} color={c.brand} />
+        <Text
+          style={{
+            color: c.brand,
+            fontSize: 15,
+            lineHeight: 20,
+            fontFamily: fonts.semibold,
+            fontVariant: ['tabular-nums'],
+          }}
+        >
+          {label}
+        </Text>
+      </View>
+      <Text
+        style={{
+          color: c.secondary,
+          fontSize: 14,
+          lineHeight: 20,
+          fontFamily: fonts.medium,
+          fontVariant: ['tabular-nums'],
+        }}
+      >
+        {formatServiceTime(departureEpoch * 1000)}
+      </Text>
+    </View>
+  );
+}
 
 export function TripPanel() {
   const {
@@ -35,6 +98,7 @@ export function TripPanel() {
     trip,
     position,
     delaySeconds,
+    departureEpoch,
     route,
     routeId,
     color,
@@ -130,6 +194,7 @@ export function TripPanel() {
           initialNumToRender={18}
           header={
             <>
+              {trip && departureEpoch != null && <StartsInBanner departureEpoch={departureEpoch} />}
               <View
                 style={{
                   flexDirection: 'row',

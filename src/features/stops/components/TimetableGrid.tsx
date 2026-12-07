@@ -34,6 +34,7 @@ export function TimetableHour({
   const c = useTheme();
   const { fontScale } = useWindowDimensions();
   const { t } = useTranslation();
+  const isCurrentHour = row.hour === Math.floor(now / 3_600_000);
   return (
     <View
       testID="timetable-hour"
@@ -43,19 +44,21 @@ export function TimetableHour({
         paddingVertical: 4,
         borderBottomWidth: 1,
         borderColor: c.border,
+        backgroundColor: isCurrentHour ? c.brandMuted : 'transparent',
         gap: 6,
       }}
     >
       <Text
+        numberOfLines={1}
         style={{
-          width: 28 * fontScale,
+          width: 38 * fontScale,
           flexShrink: 0,
           paddingTop: 6,
-          paddingRight: 6,
+          paddingRight: 8,
           borderRightWidth: 1,
           borderColor: c.border,
           textAlign: 'right',
-          color: c.text,
+          color: isCurrentHour ? c.brand : c.text,
           fontFamily: fonts.semibold,
           fontSize: 16,
           lineHeight: 20,

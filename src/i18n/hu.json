@@ -58,6 +58,7 @@
   "no_departures": "Nincs közeledő járat",
   "no_vehicles": "Nincs aktív jármű ezen a térképrészleten",
   "trip_details": "Járat részletei",
+  "trip_starts_in": "Indulás {duration} múlva",
   "route": "Vonal",
   "scheduled": "Terv",
   "estimated": "Várható",

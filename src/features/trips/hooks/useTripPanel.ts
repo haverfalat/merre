@@ -5,6 +5,7 @@ import { useNow } from '@/hooks/useNow';
 import { useVehiclesInBounds } from '@/hooks/useVehiclesInBounds';
 import { timelineProgress } from '@/lib/timeline-progress';
 import { getDelayFromVehiclePosition } from '@/lib/transit/delay';
+import { stopTiming } from '@/lib/transit/stop-times';
 import { getRouteColor } from '@/lib/transit/colors';
 import { tripVehiclePositions } from '@/lib/transit/trip-vehicles';
 import { matchesSelectedVehicle, newestVehiclePosition } from '@/lib/vehicle-position';
@@ -45,6 +46,16 @@ export function useTripPanel() {
     ? (activeTime.departureDelay ?? activeTime.arrivalDelay ?? null)
     : null;
   const delaySeconds = getDelayFromVehiclePosition(position) ?? stopDelay;
+  const firstStop = trip?.stoptimes?.[0];
+  const firstEpoch = firstStop
+    ? (stopTiming(firstStop, 'departures').epoch ?? stopTiming(firstStop, 'arrivals').epoch)
+    : null;
+  const departureEpoch =
+    firstEpoch != null &&
+    firstEpoch > now / 1000 &&
+    (!position || progress.nextIndex === 0)
+      ? firstEpoch
+      : null;
   const items = tripTimelineItems(trip);
   const frontDoor = tripFrontDoorBoarding(
     trip,
@@ -59,6 +70,7 @@ export function useTripPanel() {
     trip,
     position,
     delaySeconds,
+    departureEpoch,
     route,
     routeId,
     color,

@@ -58,6 +58,7 @@
   "no_departures": "No upcoming departures",
   "no_vehicles": "No active vehicles in this map area",
   "trip_details": "Trip Details",
+  "trip_starts_in": "Starts in {duration}",
   "route": "Route",
   "scheduled": "Scheduled",
   "estimated": "Estimated",
