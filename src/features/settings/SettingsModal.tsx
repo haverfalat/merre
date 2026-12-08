@@ -1,9 +1,10 @@
-import { RideSettings } from '~/features/rides/RideSettings';
+import { RideSettings, TestLiveActivityButton } from '~/features/rides/RideSettings';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUIStore } from '@/store/useUIStore';
 import { Link } from 'expo-router';
 import Constants from 'expo-constants';
 import { Check, ExternalLink, Moon, Sun } from 'lucide-react-native';
+import { useRef } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { ActionRow } from '~/components/ui/ActionRow';
 import { BrandMark } from '~/components/ui/BrandMark';
@@ -113,9 +114,25 @@ function ThemeSwatchCard({
 export function SettingsModal() {
   const open = useUIStore((s) => s.isSettingsOpen);
   const theme = useUIStore((s) => s.theme);
+  const debugMode = useUIStore((s) => s.debugMode);
+  const tapCount = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const c = useTheme();
   const { t, language } = useTranslation();
   const close = () => useUIStore.getState().setIsSettingsOpen(false);
+  const handleAboutTap = () => {
+    tapCount.current += 1;
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    if (tapCount.current >= 5) {
+      tapCount.current = 0;
+      feedback();
+      useUIStore.getState().setDebugMode(!debugMode);
+      return;
+    }
+    tapTimer.current = setTimeout(() => {
+      tapCount.current = 0;
+    }, 1500);
+  };
 
   return (
     <ModalFrame presentation="task" visible={open} onClose={close} testID="settings-card">
@@ -192,7 +209,10 @@ export function SettingsModal() {
             gap: 10,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable
+            onPress={handleAboutTap}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          >
             <BrandMark size={24} />
             <View>
               <Text style={{ fontFamily: fonts.semibold, fontSize: 17, lineHeight: 21 }}>Merre</Text>
@@ -203,7 +223,7 @@ export function SettingsModal() {
                   : ''}
               </Text>
             </View>
-          </View>
+          </Pressable>
           <Link
             href="https://github.com/haverfalat/merre"
             target="_blank"
@@ -219,6 +239,22 @@ export function SettingsModal() {
             />
           </Link>
         </View>
+
+        {debugMode && (
+          <>
+            <Section title="Debug" />
+            <View style={{ paddingHorizontal: 16, gap: 8 }}>
+              <TestLiveActivityButton />
+              <Button
+                variant="ghost"
+                size="small"
+                label={language === 'hu' ? 'Debug mód kikapcsolása' : 'Disable Debug Mode'}
+                onPress={() => useUIStore.getState().setDebugMode(false)}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            </View>
+          </>
+        )}
       </ScrollView>
     </ModalFrame>
   );

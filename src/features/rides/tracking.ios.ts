@@ -484,6 +484,28 @@ if (available) {
   });
 }
 
+export async function startTestLiveActivity(language: Language) {
+  if (!available) throw new Error('unavailable');
+  const factory = rideActivity();
+  const instances = factory.getInstances();
+  await Promise.all(instances.map((a) => a.end('immediate')));
+  const sample: RideDisplay = {
+    route: '20E',
+    destination: 'Keleti pályaudvar M',
+    color: '#009EE3',
+    ink: '#ffffff',
+    symbol: 'bus.fill',
+    status: language === 'hu' ? 'Teszt · +2 min' : 'Test · +2 min',
+    nextTime: '16:42',
+    rows: [
+      { name: 'Hősök tere M', time: '16:42', delay: '+2 min' },
+      { name: 'Keleti pályaudvar M', time: '16:52', delay: '+1 min' },
+    ],
+  };
+  const stale = new Date(Date.now() + 180_000);
+  factory.start(sample, undefined, stale);
+}
+
 export function resumeTracking() {
   return serial(async () => {
     const state = await read();

@@ -14,6 +14,8 @@ interface UIState {
   language: 'en' | 'hu';
   mapStyle: MapStyle;
   setMapStyle: (style: MapStyle) => void;
+  debugMode: boolean;
+  setDebugMode: (debug: boolean) => void;
 
   setIsSettingsOpen: (isOpen: boolean) => void;
   setTheme: (theme: 'dark' | 'light') => void;
@@ -33,6 +35,8 @@ export const useUIStore = create<UIState>()(
       language: 'en',
       mapStyle: 'auto',
       setMapStyle: (mapStyle) => set({ mapStyle }),
+      debugMode: false,
+      setDebugMode: (debugMode) => set({ debugMode }),
 
       setIsSettingsOpen: (isSettingsOpen) => set({ isSettingsOpen }),
       setTheme: (theme) => set({ theme }),
@@ -43,7 +47,7 @@ export const useUIStore = create<UIState>()(
       name: 'tkterkep-preferences',
       storage: createJSONStorage(() => browserPreferenceStorage),
       skipHydration: true,
-      partialize: ({ theme, language, mapStyle }) => ({ theme, language, mapStyle }),
+      partialize: ({ theme, language, mapStyle, debugMode }) => ({ theme, language, mapStyle, debugMode }),
       merge: (saved, current) => {
         const preferences = saved as Partial<UIState> | null;
         return {
