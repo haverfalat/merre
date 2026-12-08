@@ -15,12 +15,14 @@ import { getRouteColor, contrastTextColor } from '~/lib/transit/colors';
 import { getDelayFromVehiclePosition } from '~/lib/transit/delay';
 import { t } from '~/i18n/dict';
 import type { VehiclePosition } from '~/lib/transit/types/vehicle';
-import type { RideDisplay } from './activity.ios';
+import type { TripStopTime } from '~/lib/transit/types/trip';
+import type { RideDisplay, RideStopRow } from './activity.ios';
 
 const task = 'merre-ride-detection';
 const stateKey = 'ride-detection-state';
-const RIDE_STALE_MS = 180_000;
-const CANDIDATE_TTL_MS = 90_000;
+const RIDE_STALE_MS = 90_000;
+const CANDIDATE_TTL_MS = 75_000;
+const TERMINUS_COOLDOWN_MS = 180_000;
 const MIN_OBSERVE_INTERVAL_MS = 4_500;
 
 // Silent background tracking (no persistent blue iOS status-bar indicator) tuned for fast transit fixes.
@@ -49,6 +51,7 @@ type Candidate = {
   startVehicleLon: number;
   lastLat: number;
   lastLon: number;
+  lastDistance: number;
   started: number;
   seen: number;
   hits: number;
@@ -62,6 +65,7 @@ type State = {
   language: Language;
   activeKey?: string;
   candidates?: Candidate[];
+  endedTrips?: Record<string, number>;
   lastObserved?: number;
   lastRide?: number;
   pushRequested?: number;
@@ -101,6 +105,95 @@ function bearingDegrees(lat1: number, lon1: number, lat2: number, lon2: number) 
     Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
     Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function computeTripProgress(
+  stops: TripStopTime[],
+  index: number,
+  lat: number,
+  lon: number,
+  nowSec: number,
+): number {
+  if (stops.length <= 1) return 1;
+  if (index <= 0) return 0.04;
+  if (index >= stops.length - 1) return 0.96;
+
+  const prevStop = stops[index - 1];
+  const nextStop = stops[index];
+  let legFraction = 0.5;
+
+  if (
+    validCoordinates(prevStop.stop.lon, prevStop.stop.lat) &&
+    validCoordinates(nextStop.stop.lon, nextStop.stop.lat)
+  ) {
+    const legTotal = distanceMeters(
+      prevStop.stop.lat!,
+      prevStop.stop.lon!,
+      nextStop.stop.lat!,
+      nextStop.stop.lon!,
+    );
+    const distToNext = distanceMeters(lat, lon, nextStop.stop.lat!, nextStop.stop.lon!);
+    if (legTotal > 25) {
+      legFraction = clamp(1 - distToNext / legTotal, 0, 1);
+    }
+  } else {
+    const prevEpoch =
+      stopTiming(prevStop, 'departures').epoch ?? stopTiming(prevStop, 'arrivals').epoch;
+    const nextEpoch =
+      stopTiming(nextStop, 'arrivals').epoch ?? stopTiming(nextStop, 'departures').epoch;
+    if (prevEpoch != null && nextEpoch != null && nextEpoch > prevEpoch) {
+      legFraction = clamp((nowSec - prevEpoch) / (nextEpoch - prevEpoch), 0, 1);
+    }
+  }
+
+  return clamp((index - 1 + legFraction) / (stops.length - 1), 0.03, 0.98);
+}
+
+function isAtTerminus(
+  stops: TripStopTime[],
+  index: number,
+  vehicle: VehiclePosition,
+  userLat: number,
+  userLon: number,
+  userSpeed: number | null,
+  nowSec: number,
+): boolean {
+  if (stops.length === 0 || index < stops.length - 1) return false;
+  const lastStop = stops[stops.length - 1];
+  const lastEpoch =
+    stopTiming(lastStop, 'arrivals').epoch ?? stopTiming(lastStop, 'departures').epoch;
+
+  // Vehicle explicitly reports stopped at the final stop.
+  if (vehicle.stopRelationship?.status === 'STOPPED_AT') {
+    const relStopId = vehicle.stopRelationship.stop?.gtfsId;
+    const lastStopId = lastStop.stop.gtfsId || lastStop.stop.id;
+    if (!relStopId || !lastStopId || relStopId === lastStopId) {
+      return true;
+    }
+  }
+
+  // User/vehicle is right at the terminus and nearly stationary.
+  if (validCoordinates(lastStop.stop.lon, lastStop.stop.lat)) {
+    const distUser = distanceMeters(userLat, userLon, lastStop.stop.lat!, lastStop.stop.lon!);
+    const distVeh = validCoordinates(vehicle.lon, vehicle.lat)
+      ? distanceMeters(vehicle.lat!, vehicle.lon!, lastStop.stop.lat!, lastStop.stop.lon!)
+      : distUser;
+    const slow = (userSpeed == null || userSpeed < 1.8) && (vehicle.speed == null || vehicle.speed < 1.8);
+    if (distUser <= 55 && distVeh <= 70 && slow) {
+      return true;
+    }
+  }
+
+  // Scheduled/realtime arrival at terminus has already passed by > 45s.
+  if (lastEpoch != null && nowSec >= lastEpoch + 45) {
+    return true;
+  }
+
+  return false;
 }
 
 async function publish(state: State) {
@@ -157,7 +250,7 @@ export function setTracking(enable: boolean, language: Language) {
     ) {
       throw Error('permission');
     }
-    const state: State = { language, candidates: [] };
+    const state: State = { language, candidates: [], endedTrips: {} };
     await AsyncStorage.setItem(stateKey, JSON.stringify(state));
     try {
       await Location.startLocationUpdatesAsync(task, TRACKING_OPTIONS);
@@ -177,7 +270,11 @@ export function setTracking(enable: boolean, language: Language) {
   });
 }
 
-async function clearRide(state: State) {
+async function clearRide(state: State, markEndedKey?: string) {
+  if (markEndedKey) {
+    state.endedTrips = { ...(state.endedTrips ?? {}), [markEndedKey]: Date.now() };
+    state.candidates = (state.candidates ?? []).filter((c) => c.key !== markEndedKey);
+  }
   delete state.display;
   delete state.lastRide;
   delete state.activeKey;
@@ -192,6 +289,16 @@ async function observe(location: Location.LocationObject) {
 
   const { latitude, longitude, accuracy, heading, speed } = location.coords;
   const now = Date.now();
+  const nowSec = now / 1000;
+
+  // Prune expired terminus cooldowns.
+  if (state.endedTrips) {
+    const fresh: Record<string, number> = {};
+    for (const [key, endedAt] of Object.entries(state.endedTrips)) {
+      if (now - endedAt < TERMINUS_COOLDOWN_MS) fresh[key] = endedAt;
+    }
+    state.endedTrips = fresh;
+  }
 
   if (state.lastRide && now - state.lastRide > RIDE_STALE_MS) {
     await clearRide(state);
@@ -224,8 +331,9 @@ async function observe(location: Location.LocationObject) {
     TRANSIT_MODES,
   );
 
-  const maxMatchDistance = Math.max(85, 55 + accuracy);
-  const activeMaxDistance = Math.max(160, 110 + accuracy);
+  const prevByKey = new Map((state.candidates ?? []).map((c) => [c.key, c]));
+  const maxMatchDistance = Math.max(80, 50 + accuracy);
+  const activeMaxDistance = Math.max(115, 75 + accuracy);
   const moving = speed != null && speed > 1.5;
 
   const seenMap = new Map<
@@ -237,14 +345,22 @@ async function observe(location: Location.LocationObject) {
     const tripId = v.trip?.gtfsId || v.trip?.id;
     if (!tripId || !validCoordinates(v.lon, v.lat)) continue;
     // Allow up to 180s stale telemetry (trains/suburban rail update less frequently than buses).
-    if (v.lastUpdated != null && now / 1000 - v.lastUpdated > 180) continue;
+    if (v.lastUpdated != null && nowSec - v.lastUpdated > 180) continue;
 
     const day =
       v.trip?.serviceDate?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') || serviceDate(now);
     const key = JSON.stringify([tripId, day, v.vehicleId ?? null]);
+    if (state.endedTrips?.[key]) continue;
+
     const isActive = state.activeKey === key;
+    const prev = prevByKey.get(key);
     const distance = distanceMeters(latitude, longitude, v.lat!, v.lon!);
     if (distance > (isActive ? activeMaxDistance : maxMatchDistance)) continue;
+
+    // Fast alighting detection: if the active vehicle is rapidly pulling away from the user, drop it.
+    if (isActive && prev && distance > 75 && distance - prev.lastDistance > 35) {
+      continue;
+    }
 
     // Filter out clearly opposite-direction oncoming vehicles when the user is moving.
     if (
@@ -252,7 +368,7 @@ async function observe(location: Location.LocationObject) {
       heading != null &&
       heading >= 0 &&
       v.heading != null &&
-      headingDiff(heading, v.heading) > 85
+      headingDiff(heading, v.heading) > 80
     ) {
       continue;
     }
@@ -265,7 +381,8 @@ async function observe(location: Location.LocationObject) {
       if (diff < 35) quality += 25;
       else if (diff < 60) quality += 10;
     }
-    if (isActive) quality += 35;
+    // Modest stickiness so jitter doesn't flicker, but a genuine transfer wins cleanly.
+    if (isActive && distance <= 70) quality += 15;
 
     const existing = seenMap.get(key);
     if (!existing || distance < existing.distance) {
@@ -275,7 +392,7 @@ async function observe(location: Location.LocationObject) {
 
   // Update existing candidates without wiping progress on a single noisy/crowded frame.
   const previous = (state.candidates ?? []).filter(
-    (c) => location.timestamp - c.seen < CANDIDATE_TTL_MS,
+    (c) => location.timestamp - c.seen < CANDIDATE_TTL_MS && !state.endedTrips?.[c.key],
   );
   const nextCandidates = new Map<string, Candidate>();
 
@@ -318,12 +435,13 @@ async function observe(location: Location.LocationObject) {
         prev.score * 0.65 +
         hit.quality +
         (fastCoMove ? 60 : 0) +
-        (coMovingAligned ? 15 : -40);
+        (coMovingAligned ? 15 : -45);
 
       nextCandidates.set(prev.key, {
         ...prev,
         lastLat: latitude,
         lastLon: longitude,
+        lastDistance: hit.distance,
         seen: location.timestamp,
         hits,
         misses: 0,
@@ -335,7 +453,7 @@ async function observe(location: Location.LocationObject) {
       const misses = prev.misses + 1;
       // Give confirmed active rides a 2-miss grace window for brief GPS/tunnel dropouts.
       if (misses <= (prev.confirmed ? 2 : 1)) {
-        nextCandidates.set(prev.key, { ...prev, misses });
+        nextCandidates.set(prev.key, { ...prev, misses, score: prev.score * 0.7 });
       }
     }
   }
@@ -353,6 +471,7 @@ async function observe(location: Location.LocationObject) {
       startVehicleLon: hit.v.lon!,
       lastLat: latitude,
       lastLon: longitude,
+      lastDistance: hit.distance,
       started: location.timestamp,
       seen: location.timestamp,
       hits: 1,
@@ -369,8 +488,26 @@ async function observe(location: Location.LocationObject) {
 
   state.candidates = ranked;
 
-  const winner = ranked.find((c) => c.confirmed && c.misses === 0);
-  const runnerUp = ranked.find((c) => c.key !== winner?.key && c.misses === 0);
+  const activeCandidate = state.activeKey
+    ? ranked.find((c) => c.key === state.activeKey)
+    : undefined;
+  const freshConfirmed = ranked.filter((c) => c.confirmed && c.misses === 0);
+
+  let winner = freshConfirmed[0];
+  const runnerUp = freshConfirmed[1];
+
+  // Seamless transfer: if user switched vehicles, prefer the new confirmed vehicle when the old
+  // one missed a frame or is clearly farther away than the new one.
+  if (
+    activeCandidate &&
+    winner &&
+    winner.key !== activeCandidate.key &&
+    activeCandidate.misses === 0 &&
+    activeCandidate.lastDistance <= 55 &&
+    winner.score - activeCandidate.score < 15
+  ) {
+    winner = activeCandidate;
+  }
 
   if (!winner) {
     // If our active ride dropped out past its miss grace window, clear it cleanly.
@@ -382,12 +519,12 @@ async function observe(location: Location.LocationObject) {
     return;
   }
 
-  // Before locking onto a brand-new ride, ensure it clearly outscores any runner-up.
+  // Before locking onto a brand-new ride when none is active, ensure it outscores any runner-up.
   if (
-    state.activeKey !== winner.key &&
+    !state.activeKey &&
     runnerUp &&
     runnerUp.hits >= 2 &&
-    winner.score - runnerUp.score < 20
+    winner.score - runnerUp.score < 15
   ) {
     await AsyncStorage.setItem(stateKey, JSON.stringify(state));
     return;
@@ -399,7 +536,6 @@ async function observe(location: Location.LocationObject) {
     return;
   }
 
-  state.activeKey = winner.key;
   const trip = await transit.trip(winner.tripId, winner.day);
   if (!trip) {
     await AsyncStorage.setItem(stateKey, JSON.stringify(state));
@@ -411,31 +547,64 @@ async function observe(location: Location.LocationObject) {
   );
   const index = activeStopIndex(stops, matchedVehicle, now);
   if (index < 0) {
-    await clearRide(state);
+    await clearRide(state, winner.key);
     return;
   }
 
+  // Terminus auto-end: stop showing the Live Activity once the vehicle has reached its final stop.
+  if (isAtTerminus(stops, index, matchedVehicle, latitude, longitude, speed, nowSec)) {
+    await clearRide(state, winner.key);
+    return;
+  }
+
+  state.activeKey = winner.key;
   const remaining = stops.slice(index);
+
   const describeDelay = (seconds: number | null) => {
     const minutes = seconds == null ? null : Math.round(seconds / 60);
     return minutes == null
       ? t('scheduled', state.language)
       : minutes === 0
         ? t('on_time', state.language)
-        : (minutes > 0 ? '+' : '') + minutes + ' min';
+        : (minutes > 0 ? '+' : '') + minutes + (state.language === 'hu' ? ' perc' : ' min');
   };
-  const rows = (
-    remaining.length <= 4 ? remaining : [remaining[0], remaining[remaining.length - 1]]
-  ).map((s) => {
-    let timing = stopTiming(s, 'arrivals');
-    if (timing.epoch == null) timing = stopTiming(s, 'departures');
+
+  const compactDelay = (seconds: number | null) => {
+    const minutes = seconds == null ? null : Math.round(seconds / 60);
+    if (minutes == null || minutes === 0) return '';
+    return (minutes > 0 ? '+' : '') + minutes + (state.language === 'hu' ? 'p' : 'm');
+  };
+
+  const selectedStops: { stopTime: TripStopTime; isTerminus: boolean }[] =
+    remaining.length <= 4
+      ? remaining.map((stopTime, i) => ({
+          stopTime,
+          isTerminus: i === remaining.length - 1,
+        }))
+      : [
+          { stopTime: remaining[0], isTerminus: false },
+          { stopTime: remaining[1], isTerminus: false },
+          { stopTime: remaining[2], isTerminus: false },
+          { stopTime: remaining[remaining.length - 1], isTerminus: true },
+        ];
+
+  const hiddenStops = Math.max(0, remaining.length - selectedStops.length);
+
+  const rows: RideStopRow[] = selectedStops.map(({ stopTime, isTerminus }) => {
+    let timing = stopTiming(stopTime, 'arrivals');
+    if (timing.epoch == null) timing = stopTiming(stopTime, 'departures');
     const time = timing.epoch == null ? '—' : formatServiceTime(timing.epoch * 1000);
+    const etaMin =
+      timing.epoch == null ? null : Math.max(0, Math.round((timing.epoch - nowSec) / 60));
     return {
       time,
-      name: cleanTransitPlaceName(s.stop.name),
-      delay: describeDelay(timing.delay),
+      name: cleanTransitPlaceName(stopTime.stop.name),
+      delay: compactDelay(timing.delay),
+      etaMin,
+      isTerminus,
     };
   });
+
   const mode = trip.route?.mode || matchedVehicle.trip?.route?.mode || 'BUS';
   const symbols: Record<string, RideDisplay['symbol']> = {
     BUS: 'bus.fill',
@@ -449,17 +618,48 @@ async function observe(location: Location.LocationObject) {
     SUBURBAN_RAILWAY: 'train.side.front.car',
     FERRY: 'ferry.fill',
   };
+
+  const delaySeconds =
+    getDelayFromVehiclePosition(matchedVehicle) ?? stopTiming(remaining[0], 'arrivals').delay;
+  const delayMinutes = delaySeconds == null ? null : Math.round(delaySeconds / 60);
+  const progress = computeTripProgress(
+    stops,
+    index,
+    matchedVehicle.lat ?? latitude,
+    matchedVehicle.lon ?? longitude,
+    nowSec,
+  );
+
+  const platformCode = remaining[0]?.stop.platformCode?.trim();
+  const rawVehicleTag = (matchedVehicle.licensePlate || matchedVehicle.label || '').trim();
+  const vehicleLabel = platformCode
+    ? state.language === 'hu'
+      ? `${platformCode}. vágány`
+      : `Plat. ${platformCode}`
+    : rawVehicleTag && rawVehicleTag.length <= 16
+      ? rawVehicleTag
+      : undefined;
+
   const color = getRouteColor(mode, trip.route?.color, trip.route?.textColor).primary;
+  const terminusRow = rows[rows.length - 1];
+
   state.display = {
     color,
     ink: contrastTextColor(color),
     symbol: symbols[mode] ?? 'location.fill',
-    status: describeDelay(
-      getDelayFromVehiclePosition(matchedVehicle) ?? stopTiming(remaining[0], 'arrivals').delay,
-    ),
+    status: describeDelay(delaySeconds),
+    delayMinutes,
     route: trip.route?.shortName || trip.tripShortName || 'Merre',
     destination: cleanTransitPlaceName(trip.tripHeadsign || stops.at(-1)?.stop.name),
     nextTime: rows[0].time,
+    nextEtaMin: rows[0].etaMin ?? null,
+    etaTime: terminusRow?.time,
+    progress,
+    remainingStops: remaining.length,
+    totalStops: stops.length,
+    hiddenStops,
+    vehicleLabel,
+    lang: state.language,
     rows,
   };
   state.lastRide = now;
@@ -489,17 +689,29 @@ export async function startTestLiveActivity(language: Language) {
   const factory = rideActivity();
   const instances = factory.getInstances();
   await Promise.all(instances.map((a) => a.end('immediate')));
+  const isHu = language === 'hu';
   const sample: RideDisplay = {
     route: '20E',
     destination: 'Keleti pályaudvar M',
     color: '#009EE3',
     ink: '#ffffff',
     symbol: 'bus.fill',
-    status: language === 'hu' ? 'Teszt · +2 min' : 'Test · +2 min',
+    status: isHu ? '+2 perc' : '+2 min',
+    delayMinutes: 2,
     nextTime: '16:42',
+    nextEtaMin: 2,
+    etaTime: '16:58',
+    progress: 0.56,
+    remainingStops: 6,
+    totalStops: 14,
+    hiddenStops: 2,
+    vehicleLabel: 'BPI-829',
+    lang: language,
     rows: [
-      { name: 'Hősök tere M', time: '16:42', delay: '+2 min' },
-      { name: 'Keleti pályaudvar M', time: '16:52', delay: '+1 min' },
+      { name: 'Vágány utca / Róbert Károly krt.', time: '16:42', delay: isHu ? '+2p' : '+2m', etaMin: 2 },
+      { name: 'Hősök tere M', time: '16:46', delay: isHu ? '+2p' : '+2m', etaMin: 6 },
+      { name: 'Dózsa György út', time: '16:50', delay: isHu ? '+1p' : '+1m', etaMin: 10 },
+      { name: 'Keleti pályaudvar M', time: '16:58', delay: isHu ? '+1p' : '+1m', etaMin: 18, isTerminus: true },
     ],
   };
   const stale = new Date(Date.now() + 180_000);

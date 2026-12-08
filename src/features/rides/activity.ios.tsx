@@ -3,11 +3,34 @@ import { background, clipShape, font, frame, lineLimit, monospacedDigit, padding
 import { createLiveActivity } from 'expo-widgets';
 import type { ComponentProps } from 'react';
 
+export type RideStopRow = {
+  name: string;
+  time: string;
+  delay: string;
+  etaMin?: number | null;
+  isTerminus?: boolean;
+};
+
 export type RideDisplay = {
-  route: string; destination: string; color: string; ink: string;
+  route: string;
+  destination: string;
+  color: string;
+  ink: string;
   symbol: NonNullable<ComponentProps<typeof Image>['systemName']>;
-  status: string; nextTime: string;
-  rows: { name: string; time: string; delay: string }[];
+  status: string;
+  nextTime: string;
+  nextEtaMin?: number | null;
+  etaTime?: string;
+  delayMinutes?: number | null;
+  /** 0..1 trip progress from origin to terminus for the route progress bar. */
+  progress?: number;
+  remainingStops?: number;
+  totalStops?: number;
+  hiddenStops?: number;
+  vehicleLabel?: string;
+  /** Language code ("hu" | "en") for localized native Live Activity labels. */
+  lang?: 'hu' | 'en';
+  rows: RideStopRow[];
 };
 
 function RideLayout(props: RideDisplay) {

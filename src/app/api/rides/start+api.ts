@@ -18,10 +18,24 @@ function providerToken(team: string, keyId: string, pem: string, now: number) {
 }
 function validDisplay(d: Partial<RideDisplay> | null): d is RideDisplay {
   const label = (value: unknown, max: number) => typeof value === 'string' && value.length <= max;
+  const optLabel = (value: unknown, max: number) => value == null || label(value, max);
+  const optNum = (value: unknown) => value == null || (typeof value === 'number' && Number.isFinite(value));
   return !!d && label(d.route, 64) && label(d.destination, 200) && label(d.status, 64) &&
     label(d.nextTime, 8) && /^#[0-9a-f]{6}$/i.test(d.color ?? '') && /^#[0-9a-f]{6}$/i.test(d.ink ?? '') &&
-    /^[a-z.]{1,40}$/.test(d.symbol ?? '') && Array.isArray(d.rows) && d.rows.length > 0 && d.rows.length <= 4 &&
-    d.rows.every(r => r && label(r.time, 8) && label(r.name, 200) && label(r.delay, 64));
+    /^[a-z0-9.]{1,40}$/.test(d.symbol ?? '') && optLabel(d.etaTime, 8) && optLabel(d.vehicleLabel, 64) &&
+    optNum(d.nextEtaMin) && optNum(d.delayMinutes) && optNum(d.progress) &&
+    optNum(d.remainingStops) && optNum(d.totalStops) && optNum(d.hiddenStops) &&
+    (d.lang == null || d.lang === 'hu' || d.lang === 'en') &&
+    Array.isArray(d.rows) && d.rows.length > 0 && d.rows.length <= 5 &&
+    d.rows.every(
+      r =>
+        r &&
+        label(r.time, 8) &&
+        label(r.name, 200) &&
+        label(r.delay, 64) &&
+        optNum(r.etaMin) &&
+        (r.isTerminus == null || typeof r.isTerminus === 'boolean'),
+    );
 }
 export async function POST(request: Request) {
   const team = process.env.APNS_TEAM_ID;
