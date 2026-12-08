@@ -34,7 +34,7 @@ export function RideSettings() {
           checked={enabled}
           disabled={!available || busy}
           label={t('ride_detection')}
-          style={{ borderWidth: 1, borderColor: enabled ? c.brand : c.border }}
+          style={{ minHeight: 48, borderWidth: 1, borderColor: enabled ? c.brand : c.border }}
           onPress={async () => {
             setBusy(true);
             setError(false);

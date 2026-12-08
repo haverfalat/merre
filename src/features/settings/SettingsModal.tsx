@@ -173,14 +173,14 @@ export function SettingsModal() {
             label="English"
             checked={language === 'en'}
             onPress={() => useUIStore.getState().setLanguage('en')}
-            style={{ flex: 1, borderWidth: 1, borderColor: language === 'en' ? c.brand : c.border }}
+            style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: language === 'en' ? c.brand : c.border }}
           />
           <Choice
             kind="radio"
             label="Magyar"
             checked={language === 'hu'}
             onPress={() => useUIStore.getState().setLanguage('hu')}
-            style={{ flex: 1, borderWidth: 1, borderColor: language === 'hu' ? c.brand : c.border }}
+            style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: language === 'hu' ? c.brand : c.border }}
           />
         </View>
 
