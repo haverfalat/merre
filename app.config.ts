@@ -13,9 +13,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     ...config,
     // noOTA omits both the plugin and the native dependency (see the build matrix).
-    plugins: [...(config.plugins ?? []).filter((plugin) =>
-      (typeof plugin === 'string' ? plugin : plugin[0]) !== 'expo-updates'),
-      ...(!noOTA ? ['expo-updates'] : [])],
+    // Note: Expo config-plugin mods execute LIFO, so withNativeLiveActivity is listed
+    // before expo-widgets to run after expo-widgets generates ExpoWidgetsTarget.
+    plugins: [
+      './plugins/withNativeLiveActivity',
+      ...(config.plugins ?? []).filter(
+        (plugin) => (typeof plugin === 'string' ? plugin : plugin[0]) !== 'expo-updates',
+      ),
+      ...(!noOTA ? ['expo-updates'] : []),
+    ],
     updates: noOTA ? { enabled: false } : {
       enabled: true,
       url: `https://u.expo.dev/${projectId}`,
