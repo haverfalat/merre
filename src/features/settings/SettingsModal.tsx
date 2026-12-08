@@ -2,6 +2,7 @@ import { RideSettings } from '~/features/rides/RideSettings';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useUIStore } from '@/store/useUIStore';
 import { Link } from 'expo-router';
+import Constants from 'expo-constants';
 import { Check, ExternalLink, Moon, Sun } from 'lucide-react-native';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { ActionRow } from '~/components/ui/ActionRow';
@@ -193,7 +194,15 @@ export function SettingsModal() {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <BrandMark size={24} />
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 17 }}>Merre</Text>
+            <View>
+              <Text style={{ fontFamily: fonts.semibold, fontSize: 17, lineHeight: 21 }}>Merre</Text>
+              <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted, fontVariant: ['tabular-nums'] }}>
+                v{Constants.expoConfig?.version ?? '1.0.9'}
+                {Platform.OS !== 'web' && Constants.nativeBuildVersion
+                  ? ` (${Constants.nativeBuildVersion})`
+                  : ''}
+              </Text>
+            </View>
           </View>
           <Link
             href="https://github.com/haverfalat/merre"
