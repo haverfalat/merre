@@ -160,4 +160,9 @@ export async function publishRelease({ github, context, core }) {
   });
   core.setOutput('url', published.html_url);
   await core.summary.addHeading('Release published').addLink(published.tag_name, published.html_url).write();
+  await github.rest.actions.createWorkflowDispatch({
+    ...repository,
+    workflow_id: 'update-sources.yml',
+    ref: context.payload.repository.default_branch,
+  }).catch(() => {});
 }

@@ -1,0 +1,172 @@
+{
+  "$schema": "https://github.com/SideStore/sidestore-source-types/raw/main/schema.json",
+  "name": "Merre",
+  "subtitle": "Élő magyar közösségi közlekedési térkép",
+  "description": "Élő magyar közösségi közlekedési térkép (BKK, MÁV, Volán) valós idejű járműkövetéssel, menetrendekkel és iOS Live Activity támogatással.",
+  "iconURL": "https://raw.githubusercontent.com/haverfalat/merre/main/assets/branding/icon.png",
+  "website": "https://github.com/haverfalat/merre",
+  "tintColor": "009EE3",
+  "identifier": "hu.tkterkep.source",
+  "sourceURL": "https://raw.githubusercontent.com/haverfalat/merre/main/apps.json",
+  "apps": [
+    {
+      "name": "Merre",
+      "bundleIdentifier": "hu.tkterkep.app",
+      "developerName": "haverfalat",
+      "subtitle": "Élő magyar közösségi közlekedési térkép",
+      "localizedDescription": "Élő magyar közösségi közlekedési térkép (BKK, MÁV, Volán) valós idejű járműkövetéssel, menetrendekkel és iOS Live Activity támogatással.",
+      "iconURL": "https://raw.githubusercontent.com/haverfalat/merre/main/assets/branding/icon.png",
+      "tintColor": "009EE3",
+      "category": "navigation",
+      "versions": [
+        {
+          "version": "1.0.18",
+          "date": "2026-12-08T12:59:34Z",
+          "localizedDescription": "- Add a full-width real-time \"Starts in\" countdown banner above trip actions when a vehicle has not departed its origin stop yet.\n- Widen timetable hour labels to stay on a single line and highlight the current hour row.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.18/Merre-unsigned.ipa",
+          "size": 19704256,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.17",
+          "date": "2026-11-28T14:50:51Z",
+          "localizedDescription": "- Replace native HTML date/time inputs on web with cross-browser modal calendar and 24-hour time pickers.\n- Move Change search and Show whole journey buttons to the right of the planner summary and departure/arrival header, and style planner/trip action buttons as clear surface buttons.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.17/Merre-unsigned.ipa",
+          "size": 20728065,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.16",
+          "date": "2026-11-26T18:03:56Z",
+          "localizedDescription": "- Add iOS Live Activity & background ride tracking support with ride settings and preview.\n- Redesign vehicle map markers as circular tangent-teardrop compass pins with upright route labels inside.\n- Add smart compound search for route + stop + direction queries (`20e keleti`, `keleti m2`, `m2 keleti ors`) and multi-word district/direction station queries (`nap utca ujpest`).\n- Show incoming terminal arrivals from opposite alighting platforms (such as 20E at Keleti and Káposztásmegyer) on stop departure boards.\n- Sync live trip timing updates back to cached stop boards immediately when navigating back from a vehicle.\n- Keep trip delay badges visible across live vehicle position updates and report device transfer limit errors clearly.\n- Speed up stop and vehicle loading with persistent stop/metro caching, in-memory viewport vehicle reuse, and parallel BKK requests.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.16/Merre-unsigned.ipa",
+          "size": 20726952,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.15",
+          "date": "2026-11-17T20:26:46Z",
+          "localizedDescription": "- Use BKK metro boarding points and platform-specific departure boards, with dynamic metro route discovery.\n- Fix metro arrival origins and direction previews.\n- Restore transit mode icons on map stops.\n- Show metro pictograms with separate line numbers, including timetable entries.\n- Improve stop previews with next departure countdowns, stable ordering, and responsive layouts.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.15/Merre-unsigned.ipa",
+          "size": 18531865,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.14",
+          "date": "2026-11-16T11:46:49Z",
+          "localizedDescription": "- Fix unreadable and empty web map hover popups, with readable vehicle directions and theme-aware colors.\n- Allow confirmed BudapestGO ticket-transfer retries after failure when the provider still permits transfer. Unconfirmed requests without a tracking ID become retryable after a cooldown and fresh eligibility checks.\n- Make the nearby stop chooser look interactive and preload its alternatives.\n- Preload transit details and screen code for likely search results, map hover, departure rows, route/trip stops and trip continuations on mobile and web. Reuse existing provider-aware cache keys and keep background requests bounded.\n- Add desktop sidebar entrance/exit transitions, transitions between detail views and disclosure animations, respecting reduced-motion preferences.\n\nIncludes Android APKs and unsigned iOS IPAs in standard and noOTA variants. Ticket transfers still require explicit confirmation; preloading never starts a transfer or validation.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.14/Merre-unsigned.ipa",
+          "size": 18523013,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.13",
+          "date": "2026-10-31T14:36:55Z",
+          "localizedDescription": "Wallet reliability\n- Automatically renew MÁV sessions before expiry, sharing renewal across concurrent requests and saving renewed sessions securely.\n- Preserve valid MÁV sessions during temporary renewal failures and respect the expiry embedded in imported tokens.\n- Improve BudapestGO token-expiry handling and retry ticket-list reads once after renewing a rejected token. Validation and transfer actions are never replayed.\n- Already expired or revoked sessions can still require signing in again.\n\nTransit improvements\n- Improve BKK loop-route representations and direction labels on the map.\n- Keep scheduled trip continuation below the final stop and provide navigation back to the preceding trip.\n\nBuilds\n- Android APK and unsigned iOS IPA, with standard OTA-enabled and noOTA variants.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.13/Merre-unsigned.ipa",
+          "size": 18517082,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.12",
+          "date": "2026-10-31T13:41:29Z",
+          "localizedDescription": "Exact train-number matches move ahead of routes only when a recent vehicle position confirms activity. Scheduled or unconfirmed trips retain the normal route-first ordering. Exact train matches are checked outside the current map viewport as well.\n\nValidation: lint and TypeScript checks passed. Native visual and interaction checks remain manual.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.12/Merre-unsigned.ipa",
+          "size": 18500929,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.10",
+          "date": "2026-10-29T21:53:23Z",
+          "localizedDescription": "Fixes MÁV sign-in on Android when the website asks users to switch to Chrome. iOS keeps its existing login configuration.\n\nMÁV tickets and passes now appear before archive lookups and offline downloads finish. Saved accounts refresh when opening the app or reconnecting, temporary request failures are retried, and loading errors no longer appear as an empty wallet.\n\nValidation: lint, TypeScript checks and MÁV client build passed. Live account lookup and image retrieval succeeded; native device login remains unverified.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.10/Merre-unsigned.ipa",
+          "size": 18492620,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.9",
+          "date": "2026-10-29T11:27:00Z",
+          "localizedDescription": "## Változások\n\n- Átdolgozott indulási táblák, menetrendek és útvonaltervező: jobban olvasható időpontok, járatszámok és célállomások.\n- A keresési találatok hosszú szövege több sorba törik; a járatszámot nem nyomja össze a célállomás.\n- Keresés közben betöltésjelző jelenik meg a keresőikon helyén.\n- Visszafogottabb térképi forrásmegjelölések és egységesebb térképi vezérlők.\n- Letisztított beállítások és jegytárca, javított sötét megjelenés, érintési felületek és hibaállapotok.\n- A keskeny oldalpanelekhez és a nagyobb betűméretekhez igazodó elrendezések.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.9/Merre-unsigned.ipa",
+          "size": 18491400,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.8",
+          "date": "2026-10-29T09:33:14Z",
+          "localizedDescription": "Frissebb és simább járműkövetés a térképen.\n\n- Párhuzamos BKK–MÁV pozíciólekérés közeli budapesti nézetben, időbélyeg szerinti összevonással.\n- Kijelölt jármű külön, 2,5 másodperces pozíciófrissítése, tartalék lekéréssel.\n- Rövidebb pozíció-cache, összehangolt kamera és jelölő, korlátozott útvonalalapú mozgásbecslés.\n- Kevesebb felirat- és stílusszámítás animáció közben.\n- Javított sebességátváltás és azonos időbélyegű koordinátakorrekciók.\n\nEllenőrzés: lint és típusellenőrzés sikeres. Automatizált tesztek nem futottak; telefonos mozgás- és kamerakövetési ellenőrzés még szükséges.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.8/Merre-unsigned.ipa",
+          "size": 18483683,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.7",
+          "date": "2026-10-28T21:57:14Z",
+          "localizedDescription": "A térkép, a menetrendi panelek és a jegytárca működésének egységesítése és takarítása.\n\n- Egységes idő-, késés- és szolgáltatókezelés.\n- Javított megálló- és járatlekérdezések, cache-kulcsok és listaazonosítók.\n- Egyszerűbb megállókijelölés; csak a kiválasztott megálló indulásai jelennek meg.\n- Javított térképes, GPS-, hálózati és jegytárca-hibakezelés.\n- Felesleges kódok, régi assetek és használaton kívüli függőségek eltávolítása.\n\nEllenőrzés: sikeres lint és TypeScript-típusellenőrzés. Tesztek nem futottak.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.7/Merre-unsigned.ipa",
+          "size": 18477741,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.6",
+          "date": "2026-10-28T19:42:25Z",
+          "localizedDescription": "## Merre 1.0.6\n\n- Normál, OTA-képes és külön noOTA változat Androidra és iPhone-ra.\n- A noOTA buildből a frissítőmodul és annak interfésze is kimarad.\n- A normál változat a production OTA-csatornához kapcsolódik.\n- Az iOS MapLibre induláskori crash javítását és az eddigi felületi javításokat tartalmazza.\n- A BKK FUTÁR kliens tiszta, rögzített Git submodule.\n\nA csomagok elkészülte nem helyettesíti a fizikai eszközös tesztelést.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.6/Merre-unsigned.ipa",
+          "size": 18471238,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.5",
+          "date": "2026-10-28T14:17:02Z",
+          "localizedDescription": "## Javítások és változások\n\n- iOS induláskori MapLibre-crash javítása: az irányjelzők eltolását a JavaScript számolja ki, a natív térkép kész koordinátákat kap.\n- MÁVPlusz az elsődleges adatforrás; BKK tartalék hiányzó élő adatok és hibák esetén.\n- Kompaktabb indulási és menetrendi nézet, külön peronoszlop, egységes késésjelzések.\n- Eredeti közlekedési piktogramok, letisztult megállójelölők és keretbe épített irányjelzők.\n- Webes drawer/popup bezárási animáció javítása, kisebb frissítés- és útvonalgombok.\n- Webes kereső/tervező elrendezés, jegynézetek és betöltési állapotok finomítása.\n- A BudapestGO SDK elérhető commitra rögzítve a reprodukálható buildekhez.\n\nAz iOS IPA aláíratlan eszközbuild, telepítéshez aláírás szükséges. Az induláskori javítás lint, typecheck, geometriai ellenőrzés és iOS-export ellenőrzésen ment át; a kész IPA fizikai eszközön történő ellenőrzése még szükséges.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.5/Merre-unsigned.ipa",
+          "size": 17999173,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.3",
+          "date": "2026-10-27T23:05:05Z",
+          "localizedDescription": "Adds MÁVPlusz journey planning with stop and address search, departure and arrival times, transport filters, and journey sorting.\n\nJourneys include map routes, walking directions, transfer timelines, expandable intermediate stops with map labels and available times, and a Back to journey button from service details.\n\nValidation: TypeScript and Expo lint passed.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.3/Merre-unsigned.ipa",
+          "size": 17938560,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.2",
+          "date": "2026-10-27T22:01:52Z",
+          "localizedDescription": "Javítás a MÁV közösségi belépéséhez: a bejelentkezési ablak követi a szolgáltatók HTTPS-átirányításait, így a Google magyarországi belépése is végigfut. A MÁV-session átvétele továbbra is kizárólag a hivatalos MÁV-oldalról történik.\n\n**Android:** aláírt `Merre.apk`.\n\n**iPhone:** aláíratlan `Merre-unsigned.ipa`, telepítés előtt saját aláírás szükséges.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.2/Merre-unsigned.ipa",
+          "size": 17887441,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-10-27T19:06:13Z",
+          "localizedDescription": "Javítás a MÁV Google-belépéséhez: a háttérben futó iframe-es ellenőrzések megőrzik az eredeti céljukat.\n\n**Android:** aláírt `Merre.apk`.\n\n**iPhone:** aláíratlan `Merre-unsigned.ipa`, telepítés előtt saját aláírás szükséges.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.1/Merre-unsigned.ipa",
+          "size": 17889742,
+          "minOSVersion": "16.4"
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-10-27T18:12:40Z",
+          "localizedDescription": "Élő közlekedési térkép és jegytárca, egy appban.\n\n- Élő járműpozíciók, járatkövetés, késések, megállói indulások és érkezések.\n- BudapestGO- és MÁV-fiókok, jegyek és bérletek megtekintése mobilon.\n- BudapestGO-jegybemutatás, kódbeolvasás és animált ábra.\n- Több fiók kezelése, import és export.\n\n**Android:** a `Merre.apk` telepíthető APK.\n\n**iPhone:** a `Merre-unsigned.ipa` aláíratlan IPA; telepítés előtt saját aláírás szükséges.",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.0/Merre-unsigned.ipa",
+          "size": 17888268,
+          "minOSVersion": "16.4"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [
+          "aps-environment"
+        ],
+        "privacy": {
+          "NSLocationWhenInUseUsageDescription": "Show your location on the transit map and find nearby stops.",
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "Match your movement with transit vehicles and update your ride while the phone is locked.",
+          "NSCameraUsageDescription": "Allow Merre to scan boarding Aztec and QR codes."
+        }
+      }
+    }
+  ],
+  "news": []
+}

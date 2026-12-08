@@ -1,0 +1,39 @@
+{
+  "name": "Merre",
+  "identifier": "hu.tkterkep.esign",
+  "subtitle": "Élő magyar közösségi közlekedési térkép",
+  "description": "Élő magyar közösségi közlekedési térkép (BKK, MÁV, Volán) valós idejű járműkövetéssel, menetrendekkel és iOS Live Activity támogatással.",
+  "iconURL": "https://raw.githubusercontent.com/haverfalat/merre/main/assets/branding/icon.png",
+  "website": "https://github.com/haverfalat/merre",
+  "sourceURL": "https://raw.githubusercontent.com/haverfalat/merre/main/esign.json",
+  "apps": [
+    {
+      "name": "Merre",
+      "bundleIdentifier": "hu.tkterkep.app",
+      "developerName": "haverfalat",
+      "version": "1.0.18",
+      "versionDate": "2026-12-08T12:59:34Z",
+      "versionDescription": "- Add a full-width real-time \"Starts in\" countdown banner above trip actions when a vehicle has not departed its origin stop yet.\n- Widen timetable hour labels to stay on a single line and highlight the current hour row.",
+      "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.18/Merre-unsigned.ipa",
+      "iconURL": "https://raw.githubusercontent.com/haverfalat/merre/main/assets/branding/icon.png",
+      "localizedDescription": "Élő magyar közösségi közlekedési térkép (BKK, MÁV, Volán) valós idejű járműkövetéssel, menetrendekkel és iOS Live Activity támogatással.",
+      "size": 19704256,
+      "type": 1,
+      "category": "Navigation"
+    },
+    {
+      "name": "Merre (noOTA)",
+      "bundleIdentifier": "hu.tkterkep.app",
+      "developerName": "haverfalat",
+      "version": "1.0.18",
+      "versionDate": "2026-12-08T12:59:34Z",
+      "versionDescription": "- Add a full-width real-time \"Starts in\" countdown banner above trip actions when a vehicle has not departed its origin stop yet.\n- Widen timetable hour labels to stay on a single line and highlight the current hour row.\n\nOTA frissítés nélküli kiadás.",
+      "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.18/Merre-noOTA-unsigned.ipa",
+      "iconURL": "https://raw.githubusercontent.com/haverfalat/merre/main/assets/branding/icon.png",
+      "localizedDescription": "Élő magyar közösségi közlekedési térkép (BKK, MÁV, Volán) valós idejű járműkövetéssel, menetrendekkel és iOS Live Activity támogatással. (OTA frissítés nélküli verzió.)",
+      "size": 19203820,
+      "type": 1,
+      "category": "Navigation"
+    }
+  ]
+}
