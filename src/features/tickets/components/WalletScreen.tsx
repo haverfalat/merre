@@ -132,6 +132,10 @@ export function WalletError({
 }) {
   const { t } = useTranslation();
   const c = useTheme();
+  const isProviderOutage =
+    error instanceof BudapestGoError &&
+    error.code === 'network' &&
+    (error.status === 406 || (error.status != null && error.status >= 500));
   const code =
     error instanceof BudapestGoError ||
     error instanceof TicketWalletError ||
@@ -141,7 +145,9 @@ export function WalletError({
   const message =
     error instanceof PartialAccountImportError
       ? t('tickets_partial_import', { count: error.imported })
-      : t(walletErrorMessages[code] ?? 'tickets_error');
+      : isProviderOutage
+        ? t('tickets_error_provider_unavailable')
+        : t(walletErrorMessages[code] ?? 'tickets_error');
   return (
     <View
       accessibilityRole="alert"

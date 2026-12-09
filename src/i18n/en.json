@@ -248,6 +248,7 @@
   "tickets_missing_presentation": "No active presentation.",
   "tickets_error": "Unable to complete this action. Try again.",
   "tickets_error_network": "Could not reach the ticket provider. Check your connection and try again.",
+  "tickets_error_provider_unavailable": "The ticket provider is temporarily unavailable due to a server issue. Please try again later.",
   "tickets_error_auth": "Sign in again or import a fresh session.",
   "tickets_error_identity": "The installation ID or secure storage could not be read.",
   "tickets_error_import": "Invalid import. A session and its original installation ID are required.",

@@ -248,6 +248,7 @@
   "tickets_missing_presentation": "Nincs aktív bemutatás.",
   "tickets_error": "A művelet nem sikerült. Próbáld újra.",
   "tickets_error_network": "A jegyszolgáltató nem érhető el. Ellenőrizd az internetkapcsolatot, majd próbáld újra.",
+  "tickets_error_provider_unavailable": "A jegyszolgáltató szervere átmenetileg nem elérhető technikai hiba miatt. Próbáld újra később.",
   "tickets_error_auth": "Jelentkezz be újra vagy importálj friss sessiont.",
   "tickets_error_identity": "Az eszközazonosító vagy a biztonságos tár nem olvasható.",
   "tickets_error_import": "Nem érvényes import. Szükséges a session és az eredeti eszközazonosító.",
