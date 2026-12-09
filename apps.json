@@ -20,6 +20,14 @@
       "category": "navigation",
       "versions": [
         {
+          "version": "1.0.20",
+          "date": "2026-12-09T10:56:15Z",
+          "localizedDescription": "- chore: allow releasing when unrelated stale drafts exist\n- chore: add local release script to draft and queue builds\n- fix(ios): tighten Live Activity vertical height to prevent clipping",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.20/Merre-unsigned.ipa",
+          "size": 19725832,
+          "minOSVersion": "16.4"
+        },
+        {
           "version": "1.0.19",
           "date": "2026-12-09T07:17:47Z",
           "localizedDescription": "- Redesign iOS Live Activity & Dynamic Island with native SwiftUI, route-colored Google Maps-style progress bar, multi-stop timeline, and minimal progress ring when sharing the island with Music.\n- Auto-end Live Activity at the terminus and improve alighting and transfer detection across vehicles.\n- Add AltStore, SideStore, Feather, and ESign sideloading source feeds (`apps.json` & `esign.json`).\n- Report BudapestGO 406/5xx server outages clearly instead of showing a connection error.",
