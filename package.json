@@ -86,7 +86,8 @@
     "budapestgo:sync": "node scripts/sync-budapestgo.mjs",
     "prestart": "npm run budapestgo:sync",
     "prestart:dev": "npm run budapestgo:sync",
-    "eas-build-post-install": "if [ \"$MERRE_NO_OTA\" = \"1\" ]; then npm uninstall --ignore-scripts --no-audit --no-fund expo-updates expo-dev-client; fi"
+    "eas-build-post-install": "if [ \"$MERRE_NO_OTA\" = \"1\" ]; then npm uninstall --ignore-scripts --no-audit --no-fund expo-updates expo-dev-client; fi",
+    "release": "node scripts/release.mjs"
   },
   "private": true,
   "engines": {
