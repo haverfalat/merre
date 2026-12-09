@@ -260,10 +260,10 @@ private struct RouteProgressBarView: View {
     GeometryReader { geo in
       let width = max(geo.size.width, 1)
       let clamped = min(0.96, max(0.05, progress))
-      let markerSize: CGFloat = 18
+      let markerSize: CGFloat = 15
       let travelWidth = max(width - markerSize, 1)
       let markerX = markerSize / 2 + travelWidth * clamped
-      let trackHeight: CGFloat = 5
+      let trackHeight: CGFloat = 4
       let dotCount = min(max(upcomingDots, 1), 4)
 
       ZStack(alignment: .leading) {
@@ -279,21 +279,21 @@ private struct RouteProgressBarView: View {
 
         // Upcoming stop dots along the remaining segment
         if dotCount > 1 {
-          let remainingStart = min(markerX + 12, width - 6)
-          let remainingSpan = max(width - 6 - remainingStart, 0)
+          let remainingStart = min(markerX + 10, width - 5)
+          let remainingSpan = max(width - 5 - remainingStart, 0)
           ForEach(1..<dotCount, id: \.self) { idx in
             let fraction = Double(idx) / Double(dotCount - 1)
             let dotX = remainingStart + remainingSpan * fraction
             let isLast = idx == dotCount - 1
             Circle()
               .fill(isLast ? merreInk : accent.opacity(0.85))
-              .frame(width: isLast ? 6 : 4.5, height: isLast ? 6 : 4.5)
+              .frame(width: isLast ? 5.5 : 4, height: isLast ? 5.5 : 4)
               .position(x: dotX, y: geo.size.height / 2)
           }
         } else {
           Circle()
             .fill(merreInk)
-            .frame(width: 6, height: 6)
+            .frame(width: 5.5, height: 5.5)
             .position(x: width - 4, y: geo.size.height / 2)
         }
 
@@ -306,77 +306,75 @@ private struct RouteProgressBarView: View {
             .fill(accent)
             .frame(width: markerSize, height: markerSize)
           Image(systemName: symbol)
-            .font(.system(size: 9.5, weight: .bold))
+            .font(.system(size: 8.5, weight: .bold))
             .foregroundStyle(ink)
         }
         .position(x: markerX, y: geo.size.height / 2)
       }
     }
-    .frame(height: 20)
+    .frame(height: 16)
   }
 }
 
 private struct StopRowsView: View {
   let rows: [RideStopRow]
-  let hiddenStops: Int
   let accent: Color
   let isHu: Bool
   let compact: Bool
+  let maxRows: Int
+
+  private var visibleRows: [RideStopRow] {
+    if rows.count <= maxRows {
+      return rows
+    }
+    // Keep the immediate upcoming stops and the final terminus row.
+    let head = Array(rows.prefix(max(1, maxRows - 1)))
+    if let last = rows.last {
+      return head + [last]
+    }
+    return head
+  }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: compact ? 3.5 : 4.5) {
-      ForEach(Array(rows.prefix(4).enumerated()), id: \.offset) { index, row in
+    VStack(alignment: .leading, spacing: compact ? 2.5 : 3) {
+      ForEach(Array(visibleRows.enumerated()), id: \.offset) { index, row in
         let isNext = index == 0
         let isTerminusRow = row.isTerminus && index > 0
 
-        if isTerminusRow && hiddenStops > 0 {
-          HStack(spacing: 6) {
-            Image(systemName: "ellipsis")
-              .font(.system(size: 8, weight: .bold))
-              .foregroundStyle(merreFaint)
-              .frame(width: 11)
-            Text(isHu ? "+\(hiddenStops) további megálló" : "+\(hiddenStops) more stops")
-              .font(.system(size: 10.5, weight: .medium))
-              .foregroundStyle(merreFaint)
-            Spacer(minLength: 4)
-          }
-          .padding(.vertical, 0.5)
-        }
-
-        HStack(alignment: .center, spacing: 6) {
+        HStack(alignment: .center, spacing: 5) {
           Image(
             systemName: isNext
               ? "circle.inset.filled"
               : (isTerminusRow ? "flag.checkered" : "circle.fill")
           )
-          .font(.system(size: isNext ? 9.5 : (isTerminusRow ? 9 : 6), weight: .semibold))
+          .font(.system(size: isNext ? 8.5 : (isTerminusRow ? 8 : 5.5), weight: .semibold))
           .foregroundStyle(isNext ? accent : (isTerminusRow ? merreInk : accent.opacity(0.65)))
-          .frame(width: 11)
+          .frame(width: 10)
 
           Text(row.name)
-            .font(.system(size: compact ? 12 : 13, weight: isNext ? .semibold : .regular))
-            .foregroundStyle(isNext ? merreInk : (isTerminusRow ? merreInk.opacity(0.88) : merreMute))
+            .font(.system(size: compact ? 11.5 : 12.5, weight: isNext ? .semibold : .regular))
+            .foregroundStyle(isNext ? merreInk : (isTerminusRow ? merreInk.opacity(0.9) : merreMute))
             .lineLimit(1)
 
           Spacer(minLength: 4)
 
           if !row.delay.isEmpty {
             Text(row.delay)
-              .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+              .font(.system(size: 10, weight: .semibold).monospacedDigit())
               .foregroundStyle(row.delay.hasPrefix("-") ? merreGreen : merreAmber)
               .lineLimit(1)
           }
 
           if let etaText = formatEtaMin(row.etaMin, isHu: isHu) {
             Text(etaText)
-              .font(.system(size: compact ? 11 : 11.5, weight: isNext ? .semibold : .medium).monospacedDigit())
+              .font(.system(size: compact ? 10.5 : 11, weight: isNext ? .semibold : .medium).monospacedDigit())
               .foregroundStyle(isNext ? accent : merreFaint)
               .lineLimit(1)
           }
 
           if !row.time.isEmpty {
             Text(row.time)
-              .font(.system(size: compact ? 12 : 13, weight: isNext ? .bold : .medium).monospacedDigit())
+              .font(.system(size: compact ? 11.5 : 12.5, weight: isNext ? .bold : .medium).monospacedDigit())
               .foregroundStyle(isNext ? merreInk : merreMute)
               .lineLimit(1)
           }
@@ -402,23 +400,23 @@ private struct LockScreenRideView: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 5) {
       // Top header: route pill -> destination + color-coded delay pill
-      HStack(alignment: .center, spacing: 7) {
+      HStack(alignment: .center, spacing: 6) {
         RoutePillView(
           symbol: display.symbol,
           route: display.route,
           background: accent,
           ink: badgeInk,
-          compact: false
+          compact: true
         )
 
         if !display.destination.isEmpty {
           Image(systemName: "arrow.right")
-            .font(.system(size: 10, weight: .bold))
+            .font(.system(size: 9.5, weight: .bold))
             .foregroundStyle(merreFaint)
           Text(display.destination)
-            .font(.system(size: 14.5, weight: .semibold))
+            .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(merreInk)
             .lineLimit(1)
         }
@@ -427,45 +425,11 @@ private struct LockScreenRideView: View {
 
         if !display.status.isEmpty {
           Text(display.status)
-            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+            .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
             .foregroundStyle(statusColor)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2.5)
+            .padding(.horizontal, 6.5)
+            .padding(.vertical, 2)
             .background(statusColor.opacity(0.14), in: Capsule())
-            .lineLimit(1)
-        }
-      }
-
-      // Secondary telemetry strip: remaining stops, vehicle/platform tag, terminus ETA
-      HStack(alignment: .center, spacing: 6) {
-        if display.remainingStops > 0 {
-          Text(
-            display.isHu
-              ? "\(display.remainingStops) megálló hátra"
-              : "\(stopsRemainingLabel(display.remainingStops, isHu: false)) left"
-          )
-          .font(.system(size: 11, weight: .medium).monospacedDigit())
-          .foregroundStyle(merreMute)
-        }
-
-        if !display.vehicleLabel.isEmpty {
-          Text("·")
-            .foregroundStyle(merreFaint)
-          Text(display.vehicleLabel)
-            .font(.system(size: 10.5, weight: .semibold))
-            .foregroundStyle(merreInk.opacity(0.85))
-            .padding(.horizontal, 5.5)
-            .padding(.vertical, 1.5)
-            .background(merrePillBg, in: RoundedRectangle(cornerRadius: 4))
-            .lineLimit(1)
-        }
-
-        Spacer(minLength: 4)
-
-        if !display.etaTime.isEmpty {
-          Text(display.isHu ? "Érk. \(display.etaTime)" : "ETA \(display.etaTime)")
-            .font(.system(size: 11, weight: .semibold).monospacedDigit())
-            .foregroundStyle(merreMute)
             .lineLimit(1)
         }
       }
@@ -479,19 +443,53 @@ private struct LockScreenRideView: View {
         upcomingDots: display.remainingStops
       )
 
-      // Multi-stop upcoming timeline
+      // Compact telemetry strip: remaining stops, vehicle/platform tag, terminus ETA
+      HStack(alignment: .center, spacing: 5) {
+        if display.remainingStops > 0 {
+          Text(
+            display.isHu
+              ? "\(display.remainingStops) megálló hátra"
+              : "\(stopsRemainingLabel(display.remainingStops, isHu: false)) left"
+          )
+          .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+          .foregroundStyle(merreMute)
+        }
+
+        if !display.vehicleLabel.isEmpty {
+          Text("·")
+            .foregroundStyle(merreFaint)
+          Text(display.vehicleLabel)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(merreInk.opacity(0.85))
+            .padding(.horizontal, 4.5)
+            .padding(.vertical, 1)
+            .background(merrePillBg, in: RoundedRectangle(cornerRadius: 4))
+            .lineLimit(1)
+        }
+
+        Spacer(minLength: 4)
+
+        if !display.etaTime.isEmpty {
+          Text(display.isHu ? "Végáll. \(display.etaTime)" : "ETA \(display.etaTime)")
+            .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+            .foregroundStyle(merreMute)
+            .lineLimit(1)
+        }
+      }
+
+      // Upcoming stops (fits cleanly inside ActivityKit's 160pt height limit)
       if !display.rows.isEmpty {
         StopRowsView(
           rows: display.rows,
-          hiddenStops: display.hiddenStops,
           accent: accent,
           isHu: display.isHu,
-          compact: false
+          compact: false,
+          maxRows: 3
         )
       }
     }
-    .padding(.horizontal, 15)
-    .padding(.vertical, 12)
+    .padding(.horizontal, 14)
+    .padding(.vertical, 10)
   }
 }
 
@@ -588,10 +586,10 @@ struct TransitRideLiveActivity: Widget {
             if !display.rows.isEmpty {
               StopRowsView(
                 rows: display.rows,
-                hiddenStops: display.hiddenStops,
                 accent: accent,
                 isHu: display.isHu,
-                compact: true
+                compact: true,
+                maxRows: 3
               )
             }
           }
