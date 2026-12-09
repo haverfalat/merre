@@ -69,11 +69,6 @@ async function main() {
 
   const releasesRaw = run('gh', ['release', 'list', '--limit', '20', '--json', 'tagName,isDraft']);
   const releases = JSON.parse(releasesRaw || '[]');
-  const existingDraft = releases.find((r) => r.isDraft);
-  if (existingDraft) {
-    throw new Error(`A draft release already exists (${existingDraft.tagName}). Finish or delete it first.`);
-  }
-
   const latestPublished = releases.find((r) => !r.isDraft && /^v?\d+\.\d+\.\d+$/.test(r.tagName));
   const nextTag = requestedTag || (latestPublished ? bumpPatch(latestPublished.tagName) : 'v1.0.1');
   if (!nextTag || !/^v\d+\.\d+\.\d+$/.test(nextTag)) {
