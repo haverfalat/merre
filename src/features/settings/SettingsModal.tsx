@@ -139,6 +139,7 @@ export function SettingsModal() {
       <ModalHeader title={t('settings')} onClose={close} />
       <ScrollView
         testID="settings-scroll"
+        style={{ flex: 1, minHeight: 0 }}
         contentContainerStyle={{ paddingBottom: 28 }}
         keyboardShouldPersistTaps="handled"
       >

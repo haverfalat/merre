@@ -5,6 +5,7 @@ import {
   Platform,
   Modal,
   Pressable,
+  View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -62,10 +63,11 @@ function ModalPanel({
       {...(Platform.OS === 'web' ? ({ className: 'merre-modal-enter' } as object) : {})}
       style={[
         {
-          width: full ? width : Math.min(width - 24, task ? 680 : maxWidth),
+          width: full ? '100%' : Math.min(width - 24, task ? 680 : maxWidth),
           ...(task
             ? {
                 flex: 1,
+                minHeight: 0,
                 maxHeight: full
                   ? undefined
                   : Math.min(800, height - insets.top - insets.bottom - 24),
@@ -87,11 +89,12 @@ function ModalPanel({
     </Card>
   );
 
+  // Android's native dialog already resizes for the keyboard. Give the
+  // content one bounded layout without a second height adjustment or fade.
+  const PanelRoot = Platform.OS === 'android' ? View : KeyboardAvoidingView;
   return (
-    <KeyboardAvoidingView
-      behavior={
-        Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined
-      }
+    <PanelRoot
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={{
         flex: 1,
         justifyContent: 'center',
@@ -103,7 +106,7 @@ function ModalPanel({
       }}
     >
       {!full && <Backdrop onPress={onClose} />}
-      {Platform.OS === 'web' ? (
+      {Platform.OS !== 'ios' ? (
         card
       ) : (
         <Animated.View
@@ -117,7 +120,7 @@ function ModalPanel({
           {card}
         </Animated.View>
       )}
-    </KeyboardAvoidingView>
+    </PanelRoot>
   );
 }
 
@@ -131,7 +134,7 @@ export function ModalFrame({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType={Platform.OS === 'android' ? 'none' : 'fade'}
       statusBarTranslucent
       onRequestClose={onClose}
     >
