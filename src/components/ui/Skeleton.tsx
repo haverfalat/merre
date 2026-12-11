@@ -18,22 +18,24 @@ import Animated, {
 } from 'react-native-reanimated';
 import { radii, useTheme } from '~/lib/theme';
 
-/**
- * Fluid directional shimmer block.
- * - Web: GPU-composited synchronized diagonal gradient sheen (`merre-skeleton-wave`).
- * - Native: UI-thread Reanimated angled highlight sweep across `skeletonBase`.
- */
-export function Skeleton({
-  width,
-  height = 12,
-  radius = 3,
-  style,
-}: {
+interface SkeletonProps {
   width?: ViewStyle['width'];
   height?: number;
   radius?: number;
   style?: ViewStyle;
-}) {
+}
+
+export function Skeleton(props: SkeletonProps) {
+  const c = useTheme();
+  if (Platform.OS === 'android') {
+    const { width, height = 12, radius = 3, style } = props;
+    return <View accessible={false} importantForAccessibility="no-hide-descendants"
+      style={[{ width, height, borderRadius: radius, backgroundColor: c.skeletonBase }, style]} />;
+  }
+  return <AnimatedSkeleton {...props} />;
+}
+
+function AnimatedSkeleton({ width, height = 12, radius = 3, style }: SkeletonProps) {
   const c = useTheme();
   const reduced = useReducedMotion();
   const [measuredWidth, setMeasuredWidth] = useState<number>(
@@ -580,7 +582,7 @@ export function SkeletonRefreshControl(props: RefreshControlProps) {
       tintColor="transparent"
       colors={['transparent']}
       progressBackgroundColor="transparent"
-      style={[props.style, Platform.OS !== 'web' && { opacity: 0 }]}
+      style={[props.style, Platform.OS === 'ios' && { opacity: 0 }]}
     />
   );
 }

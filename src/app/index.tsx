@@ -233,7 +233,7 @@ export default function TransitScreen() {
         >
           <ModeStrip
             vehicleCount={vehicleCount}
-            loading={data.vehicles.isPending || data.vehicles.isFetching}
+            loading={data.vehicles.isFetching}
             online={online}
             hasError={data.vehicles.isError}
           />
@@ -337,7 +337,7 @@ export default function TransitScreen() {
               <ModeStrip
                 compact
                 vehicleCount={vehicleCount}
-                loading={data.vehicles.isPending || data.vehicles.isFetching}
+                loading={data.vehicles.isFetching}
                 online={online}
                 hasError={data.vehicles.isError}
               />

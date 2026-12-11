@@ -50,14 +50,14 @@ export default function ImportScreen() {
       await importAccounts(text, applicationId.trim() || undefined);
       setText('');
       setApplicationId('');
-      cache.removeQueries({ queryKey: ['ticket-wallet'] });
+      void cache.invalidateQueries({ queryKey: ['ticket-wallet'] }, { cancelRefetch: false });
       router.dismissTo('/tickets');
     } catch (error) {
       if (error instanceof PartialAccountImportError) {
         setText(error.remainingJson);
         setFileLoaded(false);
         setPasteOpen(true);
-        cache.removeQueries({ queryKey: ['ticket-wallet'] });
+        void cache.invalidateQueries({ queryKey: ['ticket-wallet'] }, { cancelRefetch: false });
       }
       setError(error);
     } finally {

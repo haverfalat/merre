@@ -149,11 +149,11 @@ export default function NearbyScreen() {
             />
           </ActionRow>
           {locationError && <Text style={{ fontSize: 14 }}>{t('tickets_error_location')}</Text>}
-          {!wallet.error && (!wallet.ready || (query.isPending && representatives.length > 0)) ? (
+          {!wallet.error && (!wallet.ready || (query.isLoading && representatives.length > 0)) ? (
             <WalletLoading />
           ) : null}
-          {query.error ? (
-            <WalletError error={query.error} retry={() => void query.refetch()} />
+          {query.error || query.isPaused ? (
+            <WalletError error={query.error ?? new TicketWalletError('network')} retry={() => void query.refetch()} />
           ) : null}
           {wallet.ready && !wallet.accounts.length && (
             <Button

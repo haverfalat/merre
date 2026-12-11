@@ -99,7 +99,7 @@ export default function LoginScreen() {
         await writeSecure('login-draft', null);
         if (!alive.current || run !== generation.current) return;
         current.current = null;
-        cache.removeQueries({ queryKey: ['ticket-wallet'] });
+        void cache.invalidateQueries({ queryKey: ['ticket-wallet'] }, { cancelRefetch: false });
         router.dismissTo('/tickets');
       } catch (error) {
         if (alive.current && run === generation.current) setError(error);
@@ -239,7 +239,7 @@ export default function LoginScreen() {
           <Button label={t('tickets_restart_login')} disabled={busy} onPress={() => void start()} />
         </WalletContent>
       ) : null}
-      {draft && (
+      {draft && !error && (
         <View style={{ flex: 1, minHeight: 250 }}>
           <WebView
             source={{ uri: draft.phase === 'mobile' ? draft.url : accountLoginUrl(draft.pending) }}
@@ -259,6 +259,7 @@ export default function LoginScreen() {
             onNavigationStateChange={(navigation) => {
               navigate(navigation.url);
             }}
+            onRenderProcessGone={() => setError(new BudapestGoError('network'))}
             onError={() => setError(new BudapestGoError('network'))}
           />
           {busy && <WalletLoadingOverlay />}

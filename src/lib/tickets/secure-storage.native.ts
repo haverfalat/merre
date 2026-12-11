@@ -32,11 +32,23 @@ function parseManifest(metadata: string): Manifest {
 function chunkKey(name: string, manifest: Manifest, index: number) {
   return `${prefix}.${name}.${manifest.version}.${index}`;
 }
+// Keep large account imports from flooding the native keystore on slower phones.
+async function processChunks<T>(count: number, operation: (index: number) => Promise<T>) {
+  const values: T[] = [];
+  for (let start = 0; start < count; start += 8) {
+    const batch = await Promise.allSettled(Array.from(
+      { length: Math.min(8, count - start) }, (_, offset) => operation(start + offset),
+    ));
+    for (const result of batch) {
+      if (result.status === 'rejected') throw result.reason;
+      values.push(result.value);
+    }
+  }
+  return values;
+}
 async function deleteChunks(name: string, manifest: Manifest) {
-  await Promise.all(
-    Array.from({ length: manifest.count }, (_, index) =>
-      SecureStore.deleteItemAsync(chunkKey(name, manifest, index), options).catch(() => {}),
-    ),
+  await processChunks(manifest.count, index =>
+    SecureStore.deleteItemAsync(chunkKey(name, manifest, index), options).catch(() => {}),
   );
 }
 export function readSecure<T>(name: string): Promise<T | null> {
@@ -48,10 +60,8 @@ async function readValue<T>(name: string): Promise<T | null> {
   const metadata = await SecureStore.getItemAsync(`${prefix}.${name}.meta`, options);
   if (!metadata) return null;
   const manifest = parseManifest(metadata);
-  const parts = await Promise.all(
-    Array.from({ length: manifest.count }, (_, index) =>
-      SecureStore.getItemAsync(chunkKey(name, manifest, index), options),
-    ),
+  const parts = await processChunks(manifest.count, index =>
+    SecureStore.getItemAsync(chunkKey(name, manifest, index), options),
   );
   if (parts.some((part) => part === null)) throw new TicketWalletError('identity');
   return JSON.parse(decodeUtf8(decodeBase64(parts.join('')))) as T;
@@ -67,18 +77,11 @@ export function writeSecure<T>(name: string, value: T): Promise<void> {
     if (count < 1 || count > 512) throw new TicketWalletError('import');
     const manifest = { version, count };
     try {
-      // Wait for every chunk before cleanup, including writes after the first failure.
-      const writes = await Promise.allSettled(
-        Array.from({ length: count }, (_, index) =>
-          SecureStore.setItemAsync(
-            chunkKey(name, manifest, index),
-            encoded.slice(index * 1500, (index + 1) * 1500),
-            options,
-          ),
-        ),
-      );
-      const failed = writes.find((write) => write.status === 'rejected');
-      if (failed) throw failed.reason;
+      await processChunks(count, index => SecureStore.setItemAsync(
+        chunkKey(name, manifest, index),
+        encoded.slice(index * 1500, (index + 1) * 1500),
+        options,
+      ));
       await SecureStore.setItemAsync(metadataKey, JSON.stringify(manifest), options);
     } catch (error) {
       await deleteChunks(name, manifest);

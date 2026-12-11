@@ -44,7 +44,7 @@ export function RoutePanel() {
   return (
     <View style={{ flex: 1 }}>
       <PanelHeader
-        loading={query.isPending && !route}
+        loading={query.isLoading && !route}
         skeletonHasRoute
         bkk={isBkkRoute(route)}
         title={(pattern?.reference ? routeDirectionDetails(pattern).title : undefined) || pattern?.headsign || pattern?.stops?.at(-1)?.name || route?.longName || t('route')}
@@ -61,7 +61,7 @@ export function RoutePanel() {
         keyExtractor={(stop, i) => `${stop.id}-${i}`}
         alerts={route?.alerts}
         header={
-          query.isPending && !route ? (
+          query.isLoading && !route ? (
             <SkeletonRouteMeta />
           ) : (
             <>

@@ -127,17 +127,24 @@ export function useMapData() {
     zoom, !!routeId || !!stopId, theme),
     [mergedVehicles, selection?.tripId, zoom, routeId, stopId, theme]);
   const baseSymbols = useMemo(() => vehicleSymbolFeatures(baseMarkers), [baseMarkers]);
-  const frames = useMemo(() => new Map(visibleVehicleFrames(mergedVehicles, animatedVehicles)
-    .map((v) => [vehiclePositionKey(v), v])), [mergedVehicles, animatedVehicles]);
-  const animateFeatures = (collection: typeof baseMarkers): typeof baseMarkers => ({
-    ...collection, features: collection.features.map((feature) => {
-      const frame = frames.get(feature.properties?.motionKey);
-      return frame ? { ...feature, geometry: { ...feature.geometry, coordinates: [frame.lon!, frame.lat!] },
-        properties: { ...feature.properties, heading: frame.heading ?? 0 } } : feature;
-    }),
-  });
-  const markers = animateFeatures(baseMarkers);
-  const symbols = animateFeatures(baseSymbols);
+  const [markers, symbols] = useMemo(() => {
+    if (!animatedVehicles || animatedVehicles === mergedVehicles) return [baseMarkers, baseSymbols];
+    const frames = new Map(visibleVehicleFrames(mergedVehicles, animatedVehicles)
+      .map(vehicle => [vehiclePositionKey(vehicle), vehicle]));
+    const move = (collection: typeof baseMarkers): typeof baseMarkers => ({
+      ...collection,
+      features: collection.features.map(feature => {
+        const frame = frames.get(feature.properties?.motionKey);
+        if (!frame) return feature;
+        return {
+          ...feature,
+          geometry: { ...feature.geometry, coordinates: [frame.lon!, frame.lat!] },
+          properties: { ...feature.properties, heading: frame.heading ?? 0 },
+        };
+      }),
+    });
+    return [move(baseMarkers), move(baseSymbols)];
+  }, [animatedVehicles, mergedVehicles, baseMarkers, baseSymbols]);
   const stopMarkers = useMemo(
     () =>
       mapStops({

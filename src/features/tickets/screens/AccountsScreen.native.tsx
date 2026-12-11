@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
@@ -30,6 +30,9 @@ import {
   renameAccount,
   useTicketAccounts,
 } from '~/lib/tickets/accounts.native';
+import { ticketQueryOptions } from '~/lib/tickets/queries.native';
+import { isWalletTicketAvailable } from '~/lib/tickets/eligibility';
+import { TicketWalletError } from '~/lib/tickets/errors';
 import { ticketProviders } from '~/lib/tickets/providers.native';
 import type { AccountSummary } from '~/lib/tickets/types';
 import {
@@ -39,6 +42,23 @@ import {
   WalletLoading,
   WalletScreen,
 } from '../components/WalletScreen';
+
+function AccountTickets({ account }: { account: AccountSummary }) {
+  const { t, language } = useTranslation();
+  const query = useQuery(ticketQueryOptions(account, language));
+  const tickets = query.data?.filter(isWalletTicketAvailable) ?? [];
+  return (
+    <>
+      {query.isLoading && <WalletLoading variant="tickets" />}
+      {(query.error || query.isPaused) && (
+        <WalletError error={query.error ?? new TicketWalletError('network')}
+          retry={() => void query.refetch()} />
+      )}
+      {query.isSuccess && !tickets.length && <Text>{t('tickets_no_valid_tickets')}</Text>}
+      {tickets.map(ticket => <Text key={ticket.id}>{ticket.name}</Text>)}
+    </>
+  );
+}
 
 function AccountRow({
   account,
@@ -88,6 +108,7 @@ function AccountRow({
       </ListRow>
       {expanded && (
         <>
+          <AccountTickets account={account} />
           <WalletInput
             value={label}
             onChangeText={setLabel}

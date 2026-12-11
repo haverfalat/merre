@@ -18,13 +18,12 @@ import {
 } from '~/features/tickets/components/WalletScreen';
 import { useTranslation } from '~/hooks/useTranslation';
 import { accountRecord, addAccounts, initializeAccounts } from '~/lib/tickets/accounts.native';
-import { LoginBrowser, type LoginBrowserHandle } from '../components/LoginBrowser.native';
+import { LoginBrowser } from '../components/LoginBrowser.native';
 
 export default function LoginScreen() {
   const { account: accountId } = useLocalSearchParams<{ account?: string }>();
   const { t } = useTranslation();
   const cache = useQueryClient();
-  const browser = useRef<LoginBrowserHandle>(null);
   const active = useRef<AbortController | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -68,7 +67,7 @@ export default function LoginScreen() {
         { providerId: 'mav', label: previous?.label ?? profile.email, payload: profile },
       ]);
       if (controller.signal.aborted) return;
-      cache.removeQueries({ queryKey: ['ticket-wallet'] });
+      void cache.invalidateQueries({ queryKey: ['ticket-wallet'] }, { cancelRefetch: false });
       router.dismissTo('/tickets');
     } catch (error) {
       if (!controller.signal.aborted) setError(error);
@@ -86,16 +85,14 @@ export default function LoginScreen() {
             label={t('retry')}
             onPress={() => {
               setError(null);
-              if (ready) browser.current?.reload();
-              else void initializeAccounts().then(() => setReady(true)).catch(setError);
+              if (!ready) void initializeAccounts().then(() => setReady(true)).catch(setError);
             }}
           />
         </WalletContent>
       ) : null}
-      {ready && (
+      {ready && !error && (
         <View style={{ flex: 1, minHeight: 250 }}>
           <LoginBrowser
-            ref={browser}
             onSession={(message, url) => void finish(message, url)}
             onError={setError}
           />

@@ -5,6 +5,7 @@ import { AlertCard } from './transit/AlertCard';
 export interface QueryState {
   data: unknown;
   isError: boolean;
+  isPaused?: boolean;
   isFetching: boolean;
   refetch: () => unknown;
 }
@@ -15,7 +16,7 @@ export function QueryNotice({ query, alerts }: { query: QueryState; alerts?: Ale
   );
   return (
     <>
-      {query.isError && (
+      {(query.isError || query.isPaused) && (
         <QueryError
           retry={() => {
             void query.refetch();

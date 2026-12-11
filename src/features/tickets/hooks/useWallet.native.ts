@@ -2,6 +2,7 @@ import { useQueries } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from '~/hooks/useTranslation';
 import { initializeAccounts, useTicketAccounts } from '~/lib/tickets/accounts.native';
+import { TicketWalletError } from '~/lib/tickets/errors';
 import { ownedTickets, ticketQueryOptions } from '~/lib/tickets/queries.native';
 import { providerById } from '~/lib/tickets/providers.native';
 import type { TicketProvider } from '~/lib/tickets/types';
@@ -27,7 +28,9 @@ export function useWallet(capability?: TicketProvider['capabilities'][number]) {
     ownedTickets(accounts[index], query.data ?? []),
   );
   const failures = queries.flatMap((query, index) =>
-    query.error ? [{ account: accounts[index], error: query.error }] : [],
+    query.error || (query.isPaused && !query.data)
+      ? [{ account: accounts[index], error: query.error ?? new TicketWalletError('network') }]
+      : [],
   );
   return {
     ...state,
@@ -35,7 +38,7 @@ export function useWallet(capability?: TicketProvider['capabilities'][number]) {
     language,
     tickets,
     failures,
-    isPending: queries.some((query) => query.isPending),
+    isPending: queries.some((query) => query.isLoading),
     isFetching: queries.some((query) => query.isFetching),
     refetch: () => Promise.allSettled(queries.map((query) => query.refetch())),
   };

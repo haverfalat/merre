@@ -216,10 +216,10 @@ function StopPopup({
                 }}
               >
                 <SmoothContent
-                  key={query.isPending && !routes.length ? 'stop-popup-skeleton' : 'stop-popup-routes'}
-                  subtle={query.isPending && !routes.length}
+                  key={query.isLoading && !routes.length ? 'stop-popup-skeleton' : 'stop-popup-routes'}
+                  subtle={query.isLoading && !routes.length}
                 >
-                {query.isPending && !routes.length ? (
+                {query.isLoading && !routes.length ? (
                   <SkeletonRows variant="stop-card" count={3} />
                 ) : routes.length ? (
                   <ScrollView
@@ -341,7 +341,7 @@ function StopPopup({
                   <Pressable onPress={() => open('departures')}>
                     <Text style={{ fontSize: 13.5, lineHeight: 20, color: c.secondary, paddingVertical: 8 }}>
                       {t(
-                        query.isError
+                        query.isError || query.isPaused
                           ? 'no_stop_detail'
                           : rail
                             ? 'no_departures_range'

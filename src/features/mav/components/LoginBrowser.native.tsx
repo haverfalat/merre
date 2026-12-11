@@ -1,5 +1,5 @@
 import { MAV_LOGIN_URL, MAV_SESSION_BRIDGE, MAV_WEB_ORIGIN, MavMobileError } from 'mav-mobile-api';
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { ModalHeader } from '~/components/ui/ModalHeader';
@@ -21,19 +21,16 @@ interface Popup {
   url: string;
 }
 
-export interface LoginBrowserHandle {
-  reload(): void;
-}
+const probeUrl = 'https://merre.invalid/';
 
 export function LoginBrowser({
-  ref,
   onSession,
   onError,
 }: {
-  ref?: Ref<LoginBrowserHandle>;
   onSession(message: string, url: string): void;
   onError(error: unknown): void;
 }) {
+  const probe = useRef<WebView<unknown>>(null);
   const main = useRef<WebView<unknown>>(null);
   const child = useRef<WebView<unknown>>(null);
   const current = useRef<Popup | null>(null);
@@ -44,6 +41,13 @@ export function LoginBrowser({
   const [address, setAddress] = useState('');
   const [androidUserAgent, setAndroidUserAgent] = useState<string | null>(null);
   const c = useTheme();
+  useEffect(() => {
+    if (Platform.OS !== 'android' || androidUserAgent) return;
+    const timeout = setTimeout(() => {
+      onError(new MavMobileError('timeout', 'Android browser did not respond'));
+    }, 30_000);
+    return () => clearTimeout(timeout);
+  }, [androidUserAgent, onError]);
   const closePopup = useCallback(() => {
     if (current.current) main.current?.injectJavaScript(popupClosed(current.current.id));
     current.current = null;
@@ -52,12 +56,6 @@ export function LoginBrowser({
     closing.current = false;
     setPopup(null);
   }, []);
-  useImperativeHandle(ref, () => ({
-    reload() {
-      closePopup();
-      main.current?.reload();
-    },
-  }), [closePopup]);
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!current.current) return false;
@@ -150,6 +148,7 @@ export function LoginBrowser({
     allowUniversalAccessFromFileURLs: false,
     javaScriptCanOpenWindowsAutomatically: true,
     setSupportMultipleWindows: true,
+    onRenderProcessGone: () => onError(new MavMobileError('unavailable', 'Android closed the sign-in browser')),
     onError: () => onError(new MavMobileError('network', 'MAV sign-in page could not be loaded')),
   };
   // Read the actual engine identifier locally before making any login requests.
@@ -161,12 +160,14 @@ export function LoginBrowser({
         <WebView
           {...common}
           key="user-agent-probe"
-          ref={main}
-          source={{ baseUrl: 'about:blank', html: '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"></head><body></body></html>' }}
+          ref={probe}
+          source={{ baseUrl: probeUrl, html: '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"></head><body></body></html>' }}
           style={{ width: 1, height: 1, opacity: 0 }}
-          injectedJavaScript="window.ReactNativeWebView.postMessage(navigator.userAgent);true;"
+          onLoadEnd={() => probe.current?.injectJavaScript(
+            'window.ReactNativeWebView.postMessage(navigator.userAgent);true;',
+          )}
           onMessage={({ nativeEvent }) => {
-            if (nativeEvent.url !== 'about:blank') return;
+            if (nativeEvent.url.replace(/\/?$/, '/') !== probeUrl) return;
             const value = nativeEvent.data;
             if (!value || value.length > 4096 || !/Android/i.test(value) || !/Chrome\/[\d.]+/.test(value)) {
               onError(new MavMobileError('unavailable', 'Android browser identifier unavailable'));
@@ -174,7 +175,7 @@ export function LoginBrowser({
             }
             setAndroidUserAgent(mavAndroidUserAgent(value));
           }}
-          onShouldStartLoadWithRequest={({ url }) => url === 'about:blank'}
+          onShouldStartLoadWithRequest={({ url }) => url === probeUrl || url === 'about:blank'}
         />
       </View>
     );

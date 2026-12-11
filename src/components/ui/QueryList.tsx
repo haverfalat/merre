@@ -11,7 +11,7 @@ interface QueryListProps<T> extends Omit<
   FlatListProps<T>,
   'refreshControl' | 'ListHeaderComponent' | 'ListEmptyComponent'
 > {
-  query: QueryState & { isPending: boolean };
+  query: QueryState & { isLoading: boolean };
   emptyMessage: string;
   pullToRefresh?: boolean;
   header?: ReactNode;
@@ -43,7 +43,7 @@ export function QueryList<T>({
           </>
         }
         ListEmptyComponent={
-          query.isError ? undefined : query.isPending ? (
+          query.isError || query.isPaused ? undefined : query.isLoading ? (
             <SmoothContent subtle>
               <SkeletonRows variant={loadingVariant} count={6} />
             </SmoothContent>

@@ -84,8 +84,8 @@ export function PlannerOptions({
           checked={draft.wheelchair}
           onPress={() => setDraft({ ...draft, wheelchair: !draft.wheelchair })}
         />
-        {catalog.isPending && <Empty loading />}
-        {catalog.isError && (
+        {catalog.isLoading && <Empty loading />}
+        {(catalog.isError || catalog.isPaused) && (
           <QueryError
             retry={() => {
               void catalog.refetch();

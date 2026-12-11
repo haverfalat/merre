@@ -1,5 +1,6 @@
 'use client';
 
+import { Platform } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { predictVehicle, type VehiclePath } from '@/lib/vehicle-prediction';
 import type { VehiclePosition } from '@/lib/transit/types/vehicle';
@@ -15,7 +16,15 @@ export function useVehicleMotion(positions: VehiclePosition[] | undefined, reduc
   const [frame, setFrame] = useState<VehiclePosition[] | undefined>(positions);
   const displayed = useRef<VehiclePosition[] | undefined>(positions);
   const fixes = useRef(new Map<string, { position: VehiclePosition; received: number }>());
+  // Dense Android maps can publish live fixes directly without rebuilding both
+  // GeoJSON layers for every intermediate animation frame.
+  const direct = reducedMotion || (Platform.OS === 'android' && (positions?.length ?? 0) > 40);
   useEffect(() => {
+    if (direct) {
+      displayed.current = positions;
+      fixes.current.clear();
+      return;
+    }
     const previous = new Map(
       (displayed.current ?? []).map((position) => [vehicleMotionKey(position), position]),
     );
@@ -28,7 +37,6 @@ export function useVehicleMotion(positions: VehiclePosition[] | undefined, reduc
         fixes.current.set(key, { position, received: performance.now() });
     }
     const moving =
-      !reducedMotion &&
       next.some((position) => {
         const from = previous.get(vehicleMotionKey(position));
         return (
@@ -50,26 +58,25 @@ export function useVehicleMotion(positions: VehiclePosition[] | undefined, reduc
     let request = 0;
     const update = (now: number) => {
       const progress = moving ? Math.min(1, (now - started) / duration) : 1;
-      let predicting = !reducedMotion && !!path && next.some((position) => {
-        const fix = fixes.current.get(vehicleMotionKey(position));
-        return fix && now - fix.received < 3_000 && predictVehicle(position, path, 1) !== position;
-      });
-      if (now - lastFrame >= VEHICLE_FRAME_MS || (progress === 1 && !predicting)) {
-        const values = next.map((position) => {
-          const fix = fixes.current.get(vehicleMotionKey(position));
-          const elapsed = fix ? (now - fix.received) / 1000 : 0;
-          const target = reducedMotion ? position : predictVehicle(position, path, elapsed);
-          if (target !== position && elapsed < 3) predicting = true;
-          return interpolateVehicle(previous.get(vehicleMotionKey(position)), target, progress);
-        });
-        displayed.current = values;
-        setFrame(values);
-        lastFrame = now;
+      if (now - lastFrame < VEHICLE_FRAME_MS) {
+        request = requestAnimationFrame(update);
+        return;
       }
+      let predicting = false;
+      const values = next.map((position) => {
+        const fix = fixes.current.get(vehicleMotionKey(position));
+        const elapsed = fix ? (now - fix.received) / 1000 : 0;
+        const target = path ? predictVehicle(position, path, elapsed) : position;
+        if (target !== position && elapsed < 3) predicting = true;
+        return interpolateVehicle(previous.get(vehicleMotionKey(position)), target, progress);
+      });
+      displayed.current = values;
+      setFrame(values);
+      lastFrame = now;
       if (progress < 1 || predicting) request = requestAnimationFrame(update);
     };
     request = requestAnimationFrame(update);
     return () => cancelAnimationFrame(request);
-  }, [positions, reducedMotion, path]);
-  return frame;
+  }, [positions, direct, path]);
+  return direct ? positions : frame;
 }

@@ -1,3 +1,4 @@
+import { TicketWalletError } from '~/lib/tickets/errors';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -49,10 +50,10 @@ export default function HistoryScreen() {
     <WalletScreen title={t('tickets_inactive_tickets')}>
       <WalletContent refreshing={query.isFetching && !!query.data}>
         {account && <Text style={{ fontSize: 14 }}>{account.label}</Text>}
-        {!error && (!ready || (account && (query.isPending || (query.isFetching && !tickets.length)))) && <WalletLoading variant="tickets" />}
-        {error || query.error || inspection.error ? (
+        {!error && (!ready || (account && (query.isLoading))) && <WalletLoading variant="tickets" />}
+        {error || query.error || inspection.error || query.isPaused ? (
           <WalletError
-            error={error ?? query.error ?? inspection.error}
+            error={error ?? query.error ?? inspection.error ?? new TicketWalletError('network')}
             retry={retry}
           />
         ) : null}

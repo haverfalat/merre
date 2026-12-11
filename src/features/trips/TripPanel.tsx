@@ -172,7 +172,7 @@ export function TripPanel() {
   return (
     <View style={{ flex: 1 }}>
       <PanelHeader
-        loading={query.isPending && !trip}
+        loading={query.isLoading && !trip}
         skeletonHasRoute
         bkk={isBkkRoute(route)}
         boarding={frontDoor ? 'front-door' : 'none'}
@@ -217,7 +217,7 @@ export function TripPanel() {
           keyExtractor={(item) => item.key}
           initialNumToRender={18}
           header={
-            query.isPending && !trip ? (
+            query.isLoading && !trip ? (
               <>
                 <SkeletonActionStrip />
                 <View style={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 }}>

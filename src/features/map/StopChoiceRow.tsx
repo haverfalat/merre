@@ -27,7 +27,7 @@ export function StopChoiceRow({ stop, selected, onSelect }: { stop: StopPreview;
   const served = new Set(directions.map(departure => departure.routeId));
   const otherRoutes = stopRouteOptions([], routesQuery.data?.routes).filter(route => !served.has(route.id));
   const platform = query.data?.platformCode || routesQuery.data?.platformCode;
-  const loading = query.isPending || routesQuery.isPending;
+  const loading = query.isLoading || routesQuery.isLoading;
   return (
     <ListRow layout="content" accessibilityState={{ selected }}
       onPress={onSelect}

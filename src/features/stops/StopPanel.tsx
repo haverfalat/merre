@@ -73,7 +73,7 @@ export function StopPanel() {
   const panelHeader = (
     <PanelHeader
       variant="compact"
-      loading={query.isPending}
+      loading={query.isLoading}
       title={query.data?.name || t('station')}
       actions={
         backToVehicle && (
@@ -125,7 +125,7 @@ export function StopPanel() {
         }}
       >
         <View style={{ flex: 1, minWidth: 0 }}>
-          <StopRouteControls options={routes} loading={query.isPending || routeRequests > 0} />
+          <StopRouteControls options={routes} loading={query.isLoading || routeRequests > 0} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
           <Button
@@ -150,7 +150,7 @@ export function StopPanel() {
             hitSlop={4}
             label={t('show_stop_routes')}
             selected={showConnections}
-            accessibilityState={{ selected: showConnections, busy: connections.isPending }}
+            accessibilityState={{ selected: showConnections, busy: connections.isLoading }}
             onPress={() => useMapStore.getState().setShowStopConnections(!showConnections)}
           />
         </View>
@@ -250,7 +250,7 @@ export function StopPanel() {
               (today || time !== null) &&
               range < BOARD_RANGES.length - 1 &&
               !!query.data &&
-              !query.isPending ? (
+              !query.isLoading ? (
                 <Button
                   label={t('show_next', { hours: BOARD_RANGES[range + 1] })}
                   onPress={() => setRange((v) => v + 1)}
