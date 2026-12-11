@@ -59,6 +59,16 @@ export function SearchHeader({
     if (focused) input.current?.focus();
   }, [focused]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !focused) return;
+    const subscription = Keyboard.addListener('keyboardDidHide', () => {
+      useUIStore.getState().setSearchFocused(false);
+      input.current?.blur();
+      setActive(-1);
+    });
+    return () => subscription.remove();
+  }, [focused]);
+
   // Quick '/' keyboard shortcut on web to focus command search
   useEffect(() => {
     if (Platform.OS !== 'web') return;

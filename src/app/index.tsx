@@ -58,19 +58,20 @@ export default function TransitScreen() {
   const [modeStripOpen, setModeStripOpen] = useState(webDesktop);
   const [navigationHeight, setNavigationHeight] = useState(WORKSPACE_NAV_HEIGHT);
 
-  // Hide mobile navbar whenever a sheet, planner, search, or stop popup is open for clean full-height space.
-  const showMobileNav = !desktop && !focused && !selected && !hasStopPreview;
+  // Keep the Android dock independent of detail selections and layout animations.
+  const androidDock = Platform.OS === 'android' && !desktop;
+  const showMobileNav = !desktop && !focused && (androidDock || (!selected && !hasStopPreview));
   const navigationInset = showMobileNav ? navigationHeight + insets.bottom : insets.bottom;
+  const sheetBottom = androidDock && showMobileNav ? navigationInset : 0;
 
-  // Keep mobile sheet cleanly below the top search bar (never sliding behind it).
   const mobileTopClearance = insets.top + (planning ? 10 : 62);
   const sheetViewport = desktop
     ? Math.max(0, height - insets.top - insets.bottom)
-    : Math.max(0, height - mobileTopClearance);
+    : Math.max(0, height - mobileTopClearance - sheetBottom);
 
   const bottom =
     !desktop && selected && !focused
-      ? mobileSheetHeight(sheetViewport, fraction, sheetViewport < 460)
+      ? sheetBottom + mobileSheetHeight(sheetViewport, fraction, sheetViewport < 460)
       : navigationInset;
 
   const data = useMapData();
@@ -183,6 +184,21 @@ export default function TransitScreen() {
       </Pressable>
     ) : undefined;
 
+  const mobileNavStyle = { position: 'absolute', left: 0, right: 0, bottom: 0 } as const;
+  const mobileNav = !desktop && (
+    <View
+      pointerEvents="box-none"
+      onLayout={(event) => {
+        const measuredHeight = event.nativeEvent.layout.height;
+        if (measuredHeight > 0) {
+          setNavigationHeight(Math.max(WORKSPACE_NAV_HEIGHT, measuredHeight - insets.bottom));
+        }
+      }}
+    >
+      <WorkspaceNavigation desktop={false} bottom={insets.bottom} />
+    </View>
+  );
+
   return (
     <View
       style={[
@@ -243,7 +259,7 @@ export default function TransitScreen() {
         width={width}
         height={height}
         topInset={insets.top}
-        bottomInset={desktop ? insets.bottom : Math.max(12, insets.bottom)}
+        bottomInset={desktop ? insets.bottom : Math.max(12, insets.bottom, sheetBottom)}
         leftInset={desktop ? insets.left + railOffset + panelInset + (selected ? panelWidth : 0) : 0}
       />
       {!desktop && (
@@ -251,8 +267,8 @@ export default function TransitScreen() {
           location={location}
           desktop={desktop}
           height={sheetViewport}
-          bottom={0}
-          bottomInset={insets.bottom}
+          bottom={sheetBottom}
+          bottomInset={sheetBottom ? 0 : insets.bottom}
           left={insets.left}
           right={insets.right}
         />
@@ -366,23 +382,17 @@ export default function TransitScreen() {
           filteredModeCount={filteredModeCount}
         />
       )}
-      {!desktop && (
-        <Presence
-          visible={showMobileNav}
-          preset="sheet"
+      {androidDock ? (
+        <View
+          collapsable={false}
           pointerEvents="box-none"
-          style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
+          style={[mobileNavStyle, { zIndex: 3, display: showMobileNav ? 'flex' : 'none' }]}
         >
-          <View
-            pointerEvents="box-none"
-            onLayout={(event) =>
-              setNavigationHeight(
-                Math.max(WORKSPACE_NAV_HEIGHT, event.nativeEvent.layout.height - insets.bottom),
-              )
-            }
-          >
-            <WorkspaceNavigation desktop={false} bottom={insets.bottom} />
-          </View>
+          {mobileNav}
+        </View>
+      ) : (
+        <Presence visible={showMobileNav} preset="sheet" pointerEvents="box-none" style={mobileNavStyle}>
+          {mobileNav}
         </Presence>
       )}
       <SettingsModal />
