@@ -25,17 +25,44 @@ export function journeyTransferLabel(journey: Journey, t: Translate) {
     : t('planner_direct');
 }
 
-export function sortJourneys(
-  journeys: Journey[],
-  sort: 'departure' | 'arrival' | 'duration' | 'transfers',
-) {
-  return [...journeys].sort((a, b) =>
-    sort === 'arrival'
-      ? a.endTime - b.endTime
-      : sort === 'duration'
-        ? a.duration - b.duration
-        : sort === 'transfers'
-          ? a.transfers - b.transfers || a.duration - b.duration
-          : a.startTime - b.startTime,
-  );
+export type JourneySort = 'recommended' | 'duration' | 'transfers' | 'walk' | 'arrival' | 'departure';
+
+function isWalkOnly(journey: Journey) {
+  return !journey.legs.some((leg) => leg.transit);
+}
+
+function recommendedScore(journey: Journey) {
+  const canceledPenalty = journey.legs.some((leg) => leg.canceled) ? 3_600_000 : 0;
+  // Prefer earliest arrival with light transfer & walk weighting; keep long walk-only routes after transit.
+  const walkOnlyPenalty = isWalkOnly(journey) && journey.duration > 600 ? 7_200_000 : 0;
+  return journey.endTime + journey.transfers * 240_000 + journey.walkTime * 250 + canceledPenalty + walkOnlyPenalty;
+}
+
+export function sortJourneys(journeys: Journey[], sort: JourneySort) {
+  return [...journeys].sort((a, b) => {
+    if (sort === 'recommended') {
+      return recommendedScore(a) - recommendedScore(b) || a.duration - b.duration;
+    }
+    if (sort === 'duration') {
+      return a.duration - b.duration || a.endTime - b.endTime;
+    }
+    if (sort === 'transfers') {
+      return (
+        Number(isWalkOnly(a)) - Number(isWalkOnly(b)) ||
+        a.transfers - b.transfers ||
+        a.duration - b.duration
+      );
+    }
+    if (sort === 'walk') {
+      return a.walkTime - b.walkTime || a.duration - b.duration;
+    }
+    if (sort === 'arrival') {
+      return a.endTime - b.endTime || a.duration - b.duration;
+    }
+    return (
+      Number(isWalkOnly(a)) - Number(isWalkOnly(b)) ||
+      a.startTime - b.startTime ||
+      a.duration - b.duration
+    );
+  });
 }

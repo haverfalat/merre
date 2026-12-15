@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ArrowDownUp, Circle, MapPin, Search, SlidersHorizontal } from 'lucide-react-native';
+import { ArrowDownUp, Circle, History, MapPin, Search, SlidersHorizontal, Trash2 } from 'lucide-react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Button } from '~/components/ui/Button';
 import { ListRow } from '~/components/ui/ListRow';
@@ -32,6 +32,12 @@ export function PlannerForm({
   const from = usePlannerStore((state) => state.from);
   const to = usePlannerStore((state) => state.to);
   const request = usePlannerStore((state) => state.request);
+  const history = usePlannerStore((state) => state.history);
+  const loadHistory = usePlannerStore((state) => state.loadHistory);
+  const clearHistory = usePlannerStore((state) => state.clearHistory);
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
   const [picker, setPicker] = useState<'from' | 'to' | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [preferences, setPreferences] = useState(
@@ -288,6 +294,75 @@ export function PlannerForm({
           }}
         />
       </View>
+
+      {history.length > 0 && (
+        <View style={{ gap: 6, marginTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 }}>
+            <Text style={{ ...type.micro, color: c.muted }}>{t('planner_recent')}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                feedback();
+                void clearHistory();
+              }}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingVertical: 2,
+                paddingHorizontal: 6,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Trash2 size={12} color={c.muted} />
+              <Text style={{ fontSize: 12, fontFamily: fonts.medium, color: c.muted }}>
+                {t('planner_clear_history')}
+              </Text>
+            </Pressable>
+          </View>
+          <View
+            style={{
+              borderRadius: radii.card,
+              borderWidth: 1,
+              borderColor: c.border,
+              backgroundColor: c.card,
+              overflow: 'hidden',
+            }}
+          >
+            {history.map((entry, idx) => (
+              <ListRow
+                key={entry.id}
+                onPress={() => {
+                  feedback();
+                  onSearch?.();
+                  const nowMs = Date.now();
+                  usePlannerStore.getState().search({
+                    from: entry.from,
+                    to: entry.to,
+                    date: when === 'now' ? serviceDate(nowMs) : date,
+                    time: when === 'now' ? journeyTime(nowMs) : time,
+                    arriveBy: when === 'arrive',
+                    preferences,
+                  });
+                }}
+                style={{
+                  minHeight: 46,
+                  paddingHorizontal: 10,
+                  borderTopWidth: idx > 0 ? 1 : 0,
+                  borderColor: c.border,
+                }}
+              >
+                <History size={14} color={c.muted} />
+                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                  <Text numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 18, fontFamily: fonts.semibold, color: c.text }}>
+                    {entry.from.name} → {entry.to.name}
+                  </Text>
+                </View>
+              </ListRow>
+            ))}
+          </View>
+        </View>
+      )}
 
       {picker && (
         <EndpointPicker field={picker} onClose={() => setPicker(null)} location={location} />

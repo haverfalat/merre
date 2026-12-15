@@ -78,10 +78,15 @@ export default function PresentationScreen() {
     accounts.some((a) => a.id === presentation.accountId) &&
     now < presentation.expiresAt &&
     elapsed < monotonicExpiresAt;
-  const html = presentation?.html.replace(
-    '</body>',
-    `<script>window.addEventListener('budapestgo:close',function(){window.ReactNativeWebView.postMessage('close');});</script></body>`,
-  );
+  const centerStyle = presentation?.embeddedClose
+    ? '<style>html,body{margin:0;min-height:100vh}body{display:flex;flex-direction:column;justify-content:center;align-items:center}</style>'
+    : '<style>html,body{margin:0;min-height:100vh;background:#fff}body{display:flex;justify-content:center;align-items:center}main{width:100%;max-width:900px;margin:0 auto;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center}img{display:block;max-width:100%;height:auto;margin:0 auto 12px}img:last-child{margin-bottom:0}</style>';
+  const html = presentation?.html
+    .replace('</head>', `${centerStyle}</head>`)
+    .replace(
+      '</body>',
+      `<script>window.addEventListener('budapestgo:close',function(){window.ReactNativeWebView.postMessage('close');});</script></body>`,
+    );
   const showHeaderBar = !presentation?.embeddedClose || !valid || failed;
 
   return (

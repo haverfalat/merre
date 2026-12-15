@@ -69,6 +69,7 @@ export const mavProvider: TicketProvider = {
     const wallet = new MavMobileWallet(client);
     let lastProducts: Awaited<ReturnType<typeof wallet.snapshot>> | null = null;
     let generation = 0;
+    let lastProactiveRefresh = 0;
     const downloads = new Map<string, Promise<string>>();
     function download(product: WalletProduct) {
       const documentId = product.documentId!;
@@ -85,7 +86,14 @@ export const mavProvider: TicketProvider = {
       async tickets(language, onUpdate) {
         const request = ++generation;
         let receivedProducts = false;
-        if (!onlineManager.isOnline()) return offlineMavTickets(account.id);
+        const cached = await offlineMavTickets(account.id).catch(() => []);
+        if (request === generation && cached.length) onUpdate?.(cached);
+        if (!onlineManager.isOnline()) return cached;
+        // Proactively extend the MAV session every 6 hours while active so short-lived tokens never lapse.
+        if (Date.now() - lastProactiveRefresh > 6 * 60 * 60_000) {
+          lastProactiveRefresh = Date.now();
+          await client.auth.refresh({ language: language === 'hu' ? 'HU' : 'EN' }).catch(() => {});
+        }
         const snapshot = await wallet.snapshot({
           includeInactive: true,
           includeServices: true,
@@ -98,19 +106,16 @@ export const mavProvider: TicketProvider = {
             onUpdate?.(walletTickets(products));
           },
         }).catch(async error => {
-          if (!receivedProducts && error instanceof MavMobileError && error.code === 'temporarily-unavailable') {
-            const saved = await offlineMavTickets(account.id).catch(() => []);
-            if (request === generation && saved.length) onUpdate?.(saved);
-            // Keep the error so React Query retries after the provider's cooldown.
+          if (!receivedProducts && cached.length && request === generation) {
+            onUpdate?.(cached);
           }
           if (!receivedProducts && error instanceof MavMobileError && ['network', 'timeout'].includes(error.code)) {
-            const saved = await offlineMavTickets(account.id);
-            if (saved.length) return null;
+            if (cached.length) return null;
           }
           // An unsuccessful first refresh must not masquerade as an empty wallet.
           throw error;
         });
-        if (!snapshot) return offlineMavTickets(account.id);
+        if (!snapshot) return cached;
         if (request === generation) lastProducts = snapshot;
         const products = [...snapshot.tickets, ...snapshot.passes, ...snapshot.unclassified];
         let tickets = walletTickets(snapshot);

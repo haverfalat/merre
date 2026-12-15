@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   MobileWallet,
   importWalletProfile,
@@ -5,8 +6,10 @@ import {
   type MobileWalletPresentation,
 } from 'budapestgo-api/mobile';
 import { accountTicketStore, loadTicketFonts, ticketCrypto } from '../platform.native';
-import type { TicketProvider } from '../types';
+import type { TicketProvider, WalletTicket } from '../types';
 import { isBkkRoute } from '../../transit/agency';
+
+const cacheKey = (accountId: string) => `budapestgo-tickets-cache:${accountId}`;
 
 export const budapestGoProvider: TicketProvider = {
   id: 'budapestgo',
@@ -51,7 +54,20 @@ export const budapestGoProvider: TicketProvider = {
       result.then((value) => ({ ...value, accountId: account.id }));
     return {
       transfer: (ticketId, options) => wallet.transfer(ticketId, options),
-      tickets: (language) => wallet.tickets(language),
+      async tickets(language, onUpdate) {
+        const cached = await AsyncStorage.getItem(cacheKey(account.id))
+          .then((raw) => (raw ? (JSON.parse(raw) as WalletTicket[]) : []))
+          .catch(() => []);
+        if (cached.length) onUpdate?.(cached);
+        try {
+          const fresh = await wallet.tickets(language);
+          void AsyncStorage.setItem(cacheKey(account.id), JSON.stringify(fresh)).catch(() => {});
+          return fresh;
+        } catch (error) {
+          if (cached.length) onUpdate?.(cached);
+          throw error;
+        }
+      },
       inspector: (ticketId, language) => presentation(wallet.inspector(ticketId, language)),
       boarding: (ticketId, target, language, options) =>
         presentation(wallet.boarding(ticketId, target, language, options)),

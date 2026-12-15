@@ -138,7 +138,7 @@ export function PlannerPanel({ location }: { location: LocationState }) {
                       <Select
                         label={t('planner_sort')}
                         value={sort}
-                        options={(['departure', 'arrival', 'duration', 'transfers'] as const).map(
+                        options={(['recommended', 'duration', 'transfers', 'walk', 'arrival', 'departure'] as const).map(
                           (value) => ({ value, label: t(`planner_sort_${value}`) }),
                         )}
                         onChange={(value) =>

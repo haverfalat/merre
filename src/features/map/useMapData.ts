@@ -66,34 +66,50 @@ export function useMapData() {
   const connections = useStopConnections(stopId, showConnections);
   const reducedMotion = useReducedMotion();
   const zoom = useMapStore((s) => Math.floor(s.zoom));
+  const center = useMapStore((s) => s.center);
   const theme = useUIStore((s) => s.theme);
-  const mergedVehicles = useMemo(
-    () =>
-      selectedMapVehicles({
-        routeId,
-        route: route.data,
-        stopId,
-        stopRoutes: stopRoutes.data,
-        selectedRoutes,
-        vehicles: planning ? [] : vehicles.data,
-        trip: trip.data,
-        selection,
-        modes,
-      }),
-    [
-      planning,
-      vehicles.data,
-      route.data,
-      stopRoutes.data,
+  const mergedVehicles = useMemo(() => {
+    const raw = selectedMapVehicles({
       routeId,
+      route: route.data,
       stopId,
+      stopRoutes: stopRoutes.data,
       selectedRoutes,
-      trip.data,
-      modes,
+      vehicles: planning ? [] : vehicles.data,
+      trip: trip.data,
       selection,
-    ],
+      modes,
+    });
+    // Cap wide-area viewport markers to keep MapLibre GeoJSON & frame times smooth across all of Budapest.
+    const cap = routeId || stopId || selection ? 400 : zoom < 13 ? 140 : 280;
+    if (raw.length <= cap) return raw;
+    const [cLon, cLat] = center;
+    return [...raw]
+      .sort((a, b) => {
+        const da = ((a.lat ?? cLat) - cLat) ** 2 + ((a.lon ?? cLon) - cLon) ** 2;
+        const db = ((b.lat ?? cLat) - cLat) ** 2 + ((b.lon ?? cLon) - cLon) ** 2;
+        return da - db;
+      })
+      .slice(0, cap);
+  }, [
+    planning,
+    vehicles.data,
+    route.data,
+    stopRoutes.data,
+    routeId,
+    stopId,
+    selectedRoutes,
+    trip.data,
+    modes,
+    selection,
+    zoom,
+    center,
+  ]);
+  const animatedVehicles = useVehicleMotion(
+    mergedVehicles,
+    reducedMotion || mergedVehicles.length > 160,
+    selection ? trip.data?.decodedPolyline : undefined,
   );
-  const animatedVehicles = useVehicleMotion(mergedVehicles, reducedMotion, selection ? trip.data?.decodedPolyline : undefined);
   const pattern =
     selectedRoutePattern(route.data, patternId);
   const timings = useRouteTimetable(routeId, pattern);

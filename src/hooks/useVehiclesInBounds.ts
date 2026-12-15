@@ -47,21 +47,25 @@ function cachedVehiclesInBounds(bounds: VehicleBounds, modes: Mode[]): VehiclePo
   return hits.length ? uniqueVehiclePositions(hits) : undefined;
 }
 
+const MIN_VEHICLES_ZOOM = 11.5;
+
 export function useVehiclesInBounds(live = false, enabled = true) {
   const bbox = useMapStore((state) => state.bbox);
+  const zoom = useMapStore((state) => state.zoom);
   const selectedModes = useMapStore((state) => state.selectedModes);
   const language = useUIStore((state) => state.language);
   const cbox = bbox ? snapBounds(bbox, 0.02) : null;
+  const zoomedIn = zoom >= MIN_VEHICLES_ZOOM;
   return useQuery({
     queryKey: transitQueryKey('vehicles-in-bounds', language, cbox, selectedModes),
     queryFn: async ({ signal }) => {
-      if (!cbox || !selectedModes.length) return [];
+      if (!cbox || !selectedModes.length || !zoomedIn) return [];
       const vehicles = await getTransit(signal, language).vehiclesInBounds(cbox, selectedModes);
       rememberVehicles(vehicles);
       return vehicles;
     },
     placeholderData: (previous) =>
-      previous ?? (cbox ? cachedVehiclesInBounds(cbox, selectedModes) : undefined),
+      zoomedIn ? (previous ?? (cbox ? cachedVehiclesInBounds(cbox, selectedModes) : undefined)) : undefined,
     structuralSharing: (previous, incoming) =>
       replaceEqualDeep(
         previous,
@@ -71,8 +75,8 @@ export function useVehiclesInBounds(live = false, enabled = true) {
         ),
       ),
     ...LIVE_QUERY_OPTIONS,
-    refetchInterval: live ? LIVE_QUERY_OPTIONS.refetchInterval : false,
+    refetchInterval: live && zoomedIn ? LIVE_QUERY_OPTIONS.refetchInterval : false,
     gcTime: 120_000,
-    enabled: enabled && !!cbox && selectedModes.length > 0,
+    enabled: enabled && zoomedIn && !!cbox && selectedModes.length > 0,
   });
 }
