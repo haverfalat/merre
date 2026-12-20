@@ -20,6 +20,14 @@
       "category": "navigation",
       "versions": [
         {
+          "version": "1.0.22",
+          "date": "2026-12-20T17:17:10Z",
+          "localizedDescription": "- Upgrade to Expo SDK 59 (expo 59.0.5, react-native 0.89.1, expo-widgets 59.0.4).\n- Fix 2nd-tap vehicle heading lock on MapLibre, Expo Go, and Web.\n- Enlarge bottom sheet drag hitbox across the top pill and panel headers, and fix world zoom-out when dragging the sheet.\n- Enable BudapestGO ticket/boarding button on all Volanbusz / regional bus & coach routes.\n- Deduplicate multi-feed S70/rail vehicles and prevent white rail badges.\n- Prevent OEM Android truncation of multi-word Volanbusz stop names (e.g. route 319) and preserve stops/vehicles on deep zoom.\n- Unify Vehicle panel layout (Starts in, actions, Front-door notice, and Vehicle info).",
+          "downloadURL": "https://github.com/haverfalat/merre/releases/download/v1.0.22/Merre-unsigned.ipa",
+          "size": 19561411,
+          "minOSVersion": "16.4"
+        },
+        {
           "version": "1.0.21",
           "date": "2026-12-15T07:35:14Z",
           "localizedDescription": "- Remove pulsing halo animation behind VehicleTimelineMarker on trip stop timelines.\n- Prevent wide-area Budapest map lag and freezes by gating viewport vehicle fetches (zoom >= 11.5), capping rendered markers, and skipping motion interpolation at high density.\n- Keep MÁV sessions alive with proactive 6-hour token refresh and preserve cached MÁV & BudapestGO tickets on logout/outage.\n- Add Journey Planner recent search history and logical Recommended/Least walking/Fewest transfers/Shortest duration sorting.\n- Center MÁV and BudapestGO ticket presentation views.",
