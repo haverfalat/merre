@@ -28,11 +28,17 @@ interface MapState {
   selectedPatternId: string | null;
   stopRouteFilter: string[] | null;
   showStopConnections: boolean;
-  cameraTarget: { center: [number, number]; zoom: number; kind?: 'zoom'; duration?: number } | null;
+  cameraTarget: {
+    center: [number, number];
+    zoom: number;
+    kind?: 'zoom' | 'heading' | 'reset-bearing';
+    heading?: number | null;
+    duration?: number;
+  } | null;
   selectedModes: Mode[];
 
   setSelectedVehicle: (vehicle: SelectedVehicle | null) => void;
-  cycleVehicleCamera: (center: [number, number]) => void;
+  cycleVehicleCamera: (center: [number, number], heading?: number | null) => void;
   releaseVehicleCamera: () => void;
   setSelectedStopId: (stopId: string | null) => void;
   setSelectedModes: (modes: Mode[]) => void;
@@ -80,12 +86,33 @@ export const useMapStore = create<MapState>((set) => ({
     return { selectedVehicle: { ...previous, kind: 'trip' as const },
       previousTrips: state.previousTrips.slice(0, -1), vehicleCameraMode: 'free' as const };
   }),
-  cycleVehicleCamera: (center) =>
+  cycleVehicleCamera: (center, heading) =>
     set((state) => {
       if (!state.selectedVehicle) return {};
-      if (state.vehicleCameraMode === 'centered') return { vehicleCameraMode: 'heading' };
-      if (state.vehicleCameraMode === 'heading') return { vehicleCameraMode: 'free' };
-      return { vehicleCameraMode: 'centered', cameraTarget: { center, zoom: 15 } };
+      if (state.vehicleCameraMode === 'centered') {
+        return {
+          vehicleCameraMode: 'heading',
+          cameraTarget: {
+            center,
+            zoom: Math.max(state.zoom, 15.5),
+            kind: 'heading',
+            heading: heading ?? null,
+            duration: 350,
+          },
+        };
+      }
+      if (state.vehicleCameraMode === 'heading') {
+        return {
+          vehicleCameraMode: 'free',
+          cameraTarget: {
+            center,
+            zoom: state.zoom,
+            kind: 'reset-bearing',
+            duration: 300,
+          },
+        };
+      }
+      return { vehicleCameraMode: 'centered', cameraTarget: { center, zoom: Math.max(state.zoom, 15) } };
     }),
   releaseVehicleCamera: () => set({ vehicleCameraMode: 'free' }),
   setSelectedStopId: (stopId) =>

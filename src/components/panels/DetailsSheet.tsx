@@ -24,6 +24,7 @@ import { usePlannerStore } from '~/store/usePlannerStore';
 import { controls, elevation, motion, radii, useTheme } from '~/lib/theme';
 import { useSheetGesture } from './useSheetGesture';
 import { PanelLayout } from './PanelLayout';
+import { SheetPanContext } from './sheet-pan';
 
 const PlannerPanel = lazy(() =>
   import('~/features/planner/PlannerPanel').then((m) => ({ default: m.PlannerPanel })),
@@ -148,7 +149,7 @@ export function DetailsSheet({
             <View
               {...pan.panHandlers}
               style={{
-                height: 20,
+                height: 34,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: c.card,
@@ -167,19 +168,23 @@ export function DetailsSheet({
                   feedback();
                   toggle();
                 }}
-                hitSlop={{ top: 10, bottom: 10, left: 40, right: 40 }}
+                hitSlop={{ top: 18, bottom: 18, left: 40, right: 40 }}
                 style={{
                   width: '100%',
-                  height: 20,
+                  height: 34,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <View style={{ width: 34, height: 3.5, borderRadius: 2, backgroundColor: c.strong }} />
+                <View style={{ width: 42, height: 4.5, borderRadius: 2.5, backgroundColor: c.strong }} />
               </Pressable>
             </View>
           )}
-          {!desktop && planning && <PlannerHeader docked />}
+          {!desktop && planning && (
+            <View {...pan.panHandlers}>
+              <PlannerHeader docked />
+            </View>
+          )}
           {!planning && returnToJourney && (
             <View
               style={{
@@ -198,27 +203,29 @@ export function DetailsSheet({
               />
             </View>
           )}
-          <Presence key={contentKey} visible preset="content" style={{ flex: 1, minHeight: 0 }}>
-            <PanelLayout>
-              <Suspense
-                fallback={
-                  <SkeletonPanel
-                    variant={planning ? 'planner' : trip || route ? 'timeline' : 'departure'}
-                  />
-                }
-              >
-                {planning ? (
-                  <PlannerPanel location={location} />
-                ) : trip ? (
-                  <TripPanel />
-                ) : stop ? (
-                  <StopPanel />
-                ) : (
-                  <RoutePanel />
-                )}
-              </Suspense>
-            </PanelLayout>
-          </Presence>
+          <SheetPanContext.Provider value={desktop ? null : pan.panHandlers}>
+            <Presence key={contentKey} visible preset="content" style={{ flex: 1, minHeight: 0 }}>
+              <PanelLayout>
+                <Suspense
+                  fallback={
+                    <SkeletonPanel
+                      variant={planning ? 'planner' : trip || route ? 'timeline' : 'departure'}
+                    />
+                  }
+                >
+                  {planning ? (
+                    <PlannerPanel location={location} />
+                  ) : trip ? (
+                    <TripPanel />
+                  ) : stop ? (
+                    <StopPanel />
+                  ) : (
+                    <RoutePanel />
+                  )}
+                </Suspense>
+              </PanelLayout>
+            </Presence>
+          </SheetPanContext.Provider>
         </Animated.View>
       </Presence>
     </DensityContext.Provider>

@@ -12,9 +12,12 @@ export function FrontDoorNotice({ size = 'regular' }: { size?: 'regular' | 'comp
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: size === 'compact' ? 5 : 6,
+        gap: 8,
+        paddingHorizontal: 12,
+        paddingVertical: size === 'compact' ? 6 : 8,
+        backgroundColor: size === 'compact' ? 'transparent' : c.surface,
+        borderBottomWidth: size === 'compact' ? 0 : 1,
+        borderColor: c.border,
       }}
     >
       <FrontDoorBadge size={16} />

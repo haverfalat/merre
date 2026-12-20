@@ -1,2 +1,2 @@
 export const SEARCH_STALE_TIME = 60_000;
-export const LIVE_REFETCH_INTERVAL = 5_000;
+export const LIVE_REFETCH_INTERVAL = 3_000;

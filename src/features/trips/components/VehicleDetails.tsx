@@ -25,11 +25,11 @@ function TelemetryTile({
         flexBasis: '44%',
         paddingHorizontal: 10,
         paddingVertical: 8,
-        backgroundColor: c.surface,
+        backgroundColor: c.card,
         borderWidth: 1,
         borderColor: c.border,
         borderRadius: radii.control,
-        gap: 3,
+        gap: 2,
       }}
     >
       <Text style={{ ...type.micro, fontSize: 10, color: c.muted }}>{label}</Text>
@@ -61,9 +61,10 @@ export function VehicleDetails({ position }: { position: VehiclePosition }) {
     <View
       testID="vehicle-details"
       style={{
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        gap: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        gap: 8,
+        backgroundColor: c.surface,
         borderBottomWidth: 1,
         borderColor: c.border,
       }}

@@ -43,7 +43,7 @@ export function Disclosure({
           variant === 'section'
             ? {
                 minHeight: controls.compact + 4,
-                paddingHorizontal: 14,
+                paddingHorizontal: 12,
                 paddingVertical: 8,
                 borderBottomWidth: 1,
                 borderColor: c.border,

@@ -54,10 +54,10 @@ function StartsInBanner({ departureEpoch }: { departureEpoch: number }) {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 10,
+        gap: 8,
         paddingHorizontal: 12,
-        paddingVertical: 8,
-        backgroundColor: c.brandMuted,
+        paddingVertical: 7,
+        backgroundColor: c.surface,
         borderBottomWidth: 1,
         borderBottomColor: c.border,
       }}
@@ -164,7 +164,24 @@ export function TripPanel() {
                 ? 'stop_following_vehicle'
                 : 're_center',
           )}
-          onPress={() => useMapStore.getState().cycleVehicleCamera([position.lon!, position.lat!])}
+          onPress={() => {
+            let fallbackHeading = position.heading;
+            if (fallbackHeading == null || !Number.isFinite(fallbackHeading)) {
+              const nextStop = items[progress.nextIndex >= 0 ? progress.nextIndex : 0]?.stop;
+              if (nextStop && validCoordinates(nextStop.lon, nextStop.lat)) {
+                const toRad = (deg: number) => (deg * Math.PI) / 180;
+                const dLon = toRad(nextStop.lon! - position.lon!);
+                const y = Math.sin(dLon) * Math.cos(toRad(nextStop.lat!));
+                const x =
+                  Math.cos(toRad(position.lat!)) * Math.sin(toRad(nextStop.lat!)) -
+                  Math.sin(toRad(position.lat!)) * Math.cos(toRad(nextStop.lat!)) * Math.cos(dLon);
+                fallbackHeading = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+              }
+            }
+            useMapStore
+              .getState()
+              .cycleVehicleCamera([position.lon!, position.lat!], fallbackHeading);
+          }}
         />
       )}
     </>

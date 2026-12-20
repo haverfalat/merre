@@ -38,6 +38,29 @@ export function useWebMapCamera(
       map.current.easeTo({ zoom: target.zoom, duration: target.duration ?? 160 });
       return;
     }
+    if (target.kind === 'heading') {
+      const nextBearing = vehicleCameraBearing(
+        map.current.getBearing(),
+        target.heading ?? data.position?.heading,
+      );
+      map.current.easeTo({
+        center: target.center,
+        zoom: target.zoom,
+        bearing: nextBearing,
+        padding: safePadding,
+        duration: target.duration ?? 350,
+      });
+      return;
+    }
+    if (target.kind === 'reset-bearing') {
+      map.current.easeTo({
+        center: target.center,
+        bearing: 0,
+        padding: safePadding,
+        duration: target.duration ?? 300,
+      });
+      return;
+    }
     map.current.flyTo({
       center: target.center,
       zoom: target.zoom,
@@ -45,7 +68,7 @@ export function useWebMapCamera(
       padding: safePadding,
       duration: 700,
     });
-  }, [map, target, ready, padding, follow]);
+  }, [map, target, ready, padding, follow, data.position?.heading]);
   useEffect(() => {
     if (!data.fitKey) fitted.current = null;
     const instance = map.current;
@@ -55,7 +78,7 @@ export function useWebMapCamera(
       const safePadding = canvasPadding(instance, padding);
       if (!safePadding) return;
       const canvas = instance.getContainer();
-      const fitKey = `${ready}:${data.fitKey}:${canvas.clientWidth}:${canvas.clientHeight}:${JSON.stringify(safePadding)}`;
+      const fitKey = `${ready}:${data.fitKey}:${canvas.clientWidth}:${canvas.clientHeight}`;
       if (fitted.current === fitKey) return;
       // MapLibre 6 otherwise adds the current camera padding a second time.
       instance.fitBounds(bounds, { padding: safePadding, absolutePadding: true, maxZoom: 15, duration: 700 });

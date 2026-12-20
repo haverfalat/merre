@@ -11,6 +11,7 @@ import { ModeIcon } from '~/components/ui/transit/ModeIcon';
 import { RouteDestination } from '~/components/ui/transit/RouteDestination';
 import { TransitLabel } from '~/components/ui/transit/TransitLabel';
 import { fonts, useTheme } from '~/lib/theme';
+import { useSheetPanHandlers } from './sheet-pan';
 
 const compactIconStyle = { width: 34, height: 34, minWidth: 34, minHeight: 34 } as const;
 
@@ -43,9 +44,11 @@ export function PanelHeader({
 }) {
   const c = useTheme();
   const { t } = useTranslation();
+  const panHandlers = useSheetPanHandlers();
 
   return (
     <View
+      {...panHandlers}
       style={{
         backgroundColor: c.card,
         borderBottomWidth: 1,

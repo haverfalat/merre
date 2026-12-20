@@ -11,7 +11,7 @@ export function TransitLabel({
 }: TextProps & { html?: string | null; placeName?: boolean }) {
   const parts = displayTransitParts(html || '', placeName);
   return (
-    <Text {...props}>
+    <Text textBreakStrategy="simple" {...props}>
       {parts.map((part, i) => {
         return (
           <NativeText

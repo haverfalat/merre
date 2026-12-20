@@ -8,12 +8,13 @@ export { TRANSIT_TIME_ZONE, serviceDate, serviceDayBounds } from './transit/time
 export function snapBounds(bbox: BoundingBox, precision: number): BoundingBox {
   const down = (value: number) => Number((Math.floor(value / precision) * precision).toFixed(6));
   const up = (value: number) => Number((Math.ceil(value / precision) * precision).toFixed(6));
-  return {
-    swLat: down(bbox.swLat),
-    swLon: down(bbox.swLon),
-    neLat: up(bbox.neLat),
-    neLon: up(bbox.neLon),
-  };
+  const swLat = down(bbox.swLat);
+  const swLon = down(bbox.swLon);
+  let neLat = up(bbox.neLat);
+  let neLon = up(bbox.neLon);
+  if (neLat <= swLat) neLat = Number((swLat + precision).toFixed(6));
+  if (neLon <= swLon) neLon = Number((swLon + precision).toFixed(6));
+  return { swLat, swLon, neLat, neLon };
 }
 
 export function validCoordinates(lon: unknown, lat: unknown): boolean {

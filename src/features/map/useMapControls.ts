@@ -40,7 +40,7 @@ export function useMapControls(data: MapData) {
             : store.center,
         zoom: intent.zoom,
         kind: 'zoom',
-        duration: 160,
+        duration: 240,
       },
     });
   };

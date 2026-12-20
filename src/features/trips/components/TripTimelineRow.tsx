@@ -116,7 +116,8 @@ export function TripTimelineRow({
               html={stop.name || t('station')}
               placeName
               style={{
-                flexShrink: 1,
+                flex: 1,
+                minWidth: 0,
                 fontSize: 14,
                 lineHeight: 20,
                 includeFontPadding: false,

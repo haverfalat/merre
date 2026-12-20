@@ -4,7 +4,7 @@ import { Ticket } from 'lucide-react-native';
 import { Button } from '~/components/ui/Button';
 import { useTranslation } from '~/hooks/useTranslation';
 import type { BoardingActionProps } from './boarding-action-types';
-import { isBkkRoute } from '~/lib/transit/agency';
+import { isBudapestGoSupportedRoute } from '~/lib/transit/agency';
 import { useBoardingController } from '../hooks/useBoardingController.native';
 import { BoardingPicker } from './BoardingPicker.native';
 import { ServiceTicketAction } from './ServiceTicketAction.native';
@@ -24,13 +24,21 @@ export function BoardingAction({ route, licensePlate, tripName, serviceDay, trip
     ),
   );
   const boardingAccount = useTicketAccounts((state) => state.accounts.find((account) => account.providerId === 'budapestgo'));
-  const bkk = isBkkRoute(route);
+  const budapestGoSupported = isBudapestGoSupportedRoute(route);
   if (!route) return null;
-  if (bkk && accountsReady && !boardingAccount) return null;
-  if (!bkk) return hasServiceAccounts ? (
-    <ServiceTicketAction service={{ routeName: route.shortName ?? '', routeId: route.gtfsId ?? route.id ?? '',
-      tripName: tripName ?? '', serviceDay }} />
-  ) : null;
+  if (budapestGoSupported && boardingAccount) {
+    // Use BudapestGO ticket/boarding when BudapestGO account is connected (BKK & Volanbusz).
+  } else if (budapestGoSupported && accountsReady && !boardingAccount) {
+    return hasServiceAccounts ? (
+      <ServiceTicketAction service={{ routeName: route.shortName ?? '', routeId: route.gtfsId ?? route.id ?? '',
+        tripName: tripName ?? '', serviceDay }} />
+    ) : null;
+  } else if (!budapestGoSupported) {
+    return hasServiceAccounts ? (
+      <ServiceTicketAction service={{ routeName: route.shortName ?? '', routeId: route.gtfsId ?? route.id ?? '',
+        tripName: tripName ?? '', serviceDay }} />
+    ) : null;
+  }
   const request = {
     providerIds: ['budapestgo'],
     ...(tripId ? { trip: { id: tripId, serviceDay, vehicleId } } : {}),

@@ -5,9 +5,12 @@ export function getRouteColor(
   apiColor?: string | null,
   textColor?: string | null,
 ): ReturnType<typeof getTransitColor> {
+  // Never treat white/near-white textColor (e.g. #FFFFFF on MÁV S70) as the vehicle's fill color.
+  const normText = normalizeHexColor(textColor);
+  const usableText = normText && brightness(normText) < 220 ? normText : null;
   return getTransitColor(
     mode ?? undefined,
-    isRailMode(mode) ? textColor || apiColor || undefined : apiColor || undefined,
+    isRailMode(mode) ? apiColor || usableText || undefined : apiColor || undefined,
   );
 }
 

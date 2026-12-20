@@ -7,14 +7,14 @@ import {
 } from 'budapestgo-api/mobile';
 import { accountTicketStore, loadTicketFonts, ticketCrypto } from '../platform.native';
 import type { TicketProvider, WalletTicket } from '../types';
-import { isBkkRoute } from '../../transit/agency';
+import { isBudapestGoSupportedRoute } from '../../transit/agency';
 
 const cacheKey = (accountId: string) => `budapestgo-tickets-cache:${accountId}`;
 
 export const budapestGoProvider: TicketProvider = {
   id: 'budapestgo',
   name: 'BudapestGO',
-  supportsService: (service) => isBkkRoute({
+  supportsService: (service) => isBudapestGoSupportedRoute({
     id: service.routeId,
     agency: { id: service.agencyId, name: service.agencyName },
   }),

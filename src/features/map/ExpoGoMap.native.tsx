@@ -119,7 +119,39 @@ export function ExpoGoMap({
               zoom: target.zoom + 1,
               ...(altitude != null ? { altitude } : {}),
             },
-            { duration: target.duration ?? 160 },
+            { duration: target.duration ?? 240 },
+          );
+          return;
+        }
+        if (target.kind === 'heading') {
+          const nextBearing = vehicleCameraBearing(
+            bearing.current,
+            target.heading ?? data.position?.heading,
+          );
+          bearing.current = nextBearing;
+          map.current?.animateCamera(
+            {
+              center: coordinate(
+                Platform.OS === 'ios'
+                  ? nativeCameraCenter(target.center, target.zoom, padding, nextBearing)
+                  : target.center,
+              ),
+              zoom: target.zoom + 1,
+              heading: nextBearing,
+              pitch: apple3D ? 60 : 0,
+            },
+            { duration: target.duration ?? 350 },
+          );
+          return;
+        }
+        if (target.kind === 'reset-bearing') {
+          bearing.current = 0;
+          map.current?.animateCamera(
+            {
+              heading: 0,
+              pitch: apple3D ? 60 : 0,
+            },
+            { duration: target.duration ?? 300 },
           );
           return;
         }
@@ -147,13 +179,13 @@ export function ExpoGoMap({
     return () => {
       disposed = true;
     };
-  }, [ready, target, apple3D, follow, width, padding]);
+  }, [ready, target, apple3D, follow, width, padding, data.position?.heading]);
   useEffect(() => {
     if (ready) map.current?.setCamera({ pitch: apple3D ? 60 : 0 });
   }, [ready, apple3D]);
   const fitRequest =
     data.fitKey && data.fitBounds
-      ? JSON.stringify([data.fitKey, data.fitBounds, padding, width, height])
+      ? JSON.stringify([data.fitKey, data.fitBounds, width, height])
       : null;
   useEffect(() => {
     if (!data.fitKey) fitted.current = null;
@@ -167,12 +199,18 @@ export function ExpoGoMap({
       return;
     fitted.current = fitRequest;
     const [west, south, east, north] = data.fitBounds;
+    const safePadding = {
+      top: Math.min(padding.top, 140),
+      left: Math.min(padding.left, 80),
+      right: Math.min(padding.right, 80),
+      bottom: Math.min(padding.bottom, 220),
+    };
     map.current?.fitToCoordinates(
       [
         { longitude: west, latitude: south },
         { longitude: east, latitude: north },
       ],
-      { edgePadding: padding, animated: true },
+      { edgePadding: safePadding, animated: true },
     );
   }, [ready, data.fitKey, data.fitBounds, follow, padding, fitRequest]);
   useEffect(() => {

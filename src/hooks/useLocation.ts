@@ -104,7 +104,7 @@ export function useLocation() {
       if (!navigator.geolocation) { fail(); return () => clearTimeout(timer); }
       // Bypass Expo's web watch-ID bridge; use the browser's own subscription ID.
       const id = navigator.geolocation.watchPosition(
-        (fix) => receive({ timestamp: fix.timestamp, coords: fix.coords }),
+        (fix) => receive({ timestamp: fix.timestamp, coords: { ...fix.coords, mslAltitude: null } }),
         (reason) => {
           fail();
           if (!disposed && reason.code === 1) setError('location_denied');

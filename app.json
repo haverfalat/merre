@@ -57,6 +57,7 @@
           "imageWidth": 160
         }
       ],
+      "expo-status-bar",
       "expo-localization",
       "expo-asset",
       "@react-native-community/datetimepicker",

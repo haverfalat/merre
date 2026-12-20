@@ -5,15 +5,56 @@ export const vehiclePositionKey = (position: VehiclePosition) =>
   position.vehicleId ||
   `${position.trip?.gtfsId || position.trip?.id}|${position.trip?.serviceDate?.replaceAll('-', '') ?? ''}`;
 
+function samePhysicalVehicle(a: VehiclePosition, b: VehiclePosition): boolean {
+  if (sameVehicle(a, b)) return true;
+  if (a.lat == null || a.lon == null || b.lat == null || b.lon == null) return false;
+  const routeA = (a.trip?.route?.shortName || a.trip?.routeShortName || '').trim().toUpperCase();
+  const routeB = (b.trip?.route?.shortName || b.trip?.routeShortName || '').trim().toUpperCase();
+  if (!routeA || routeA !== routeB) return false;
+  const tripShortA = (a.trip?.tripShortName || a.trip?.tripNumber || '').trim();
+  const tripShortB = (b.trip?.tripShortName || b.trip?.tripNumber || '').trim();
+  if (tripShortA && tripShortB && tripShortA === tripShortB) return true;
+  const distM =
+    Math.hypot((a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180), a.lat - b.lat) * 111_195;
+  return distM <= 80;
+}
+
+function pickPreferredVehicle(a: VehiclePosition, b: VehiclePosition): VehiclePosition {
+  const newest = newestVehiclePosition([a, b]) ?? a;
+  const other = newest === a ? b : a;
+  const route =
+    newest.trip?.route?.color
+      ? newest.trip.route
+      : other.trip?.route?.color
+        ? other.trip.route
+        : newest.trip?.route;
+  return route && newest.trip && route !== newest.trip.route
+    ? { ...newest, trip: { ...newest.trip, route } }
+    : newest;
+}
+
 /** A vehicle can occur in multiple feeds; keep its newest fix and known metadata. */
 export function uniqueVehiclePositions(positions: VehiclePosition[]) {
   const unique = new Map<string, VehiclePosition>();
   for (const position of positions) {
     const key = vehiclePositionKey(position);
     const previous = unique.get(key);
-    if (!previous || (position.lastUpdated ?? 0) >= (previous.lastUpdated ?? 0))
-      unique.set(key, previous ? newestVehiclePosition([position, previous])! : position);
-    else unique.set(key, newestVehiclePosition([previous, position])!);
+    if (previous) {
+      unique.set(key, pickPreferredVehicle(previous, position));
+      continue;
+    }
+    let matchedKey: string | null = null;
+    for (const [existingKey, existing] of unique) {
+      if (samePhysicalVehicle(existing, position)) {
+        matchedKey = existingKey;
+        break;
+      }
+    }
+    if (matchedKey) {
+      unique.set(matchedKey, pickPreferredVehicle(unique.get(matchedKey)!, position));
+    } else {
+      unique.set(key, position);
+    }
   }
   return [...unique.values()];
 }
