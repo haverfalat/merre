@@ -80,7 +80,7 @@
     "assets:glyphs": "node scripts/generate-map-glyphs.mjs",
     "assets:markers": "node scripts/generate-marker-background.mjs",
     "start:dev": "expo start --dev-client",
-    "postinstall": "node scripts/sync-map-worker.mjs && node scripts/sync-budapestgo.mjs",
+    "postinstall": "node scripts/sync-map-worker.mjs && node scripts/sync-budapestgo.mjs && node scripts/patch-native-deps.mjs",
     "preexport": "node scripts/sync-map-worker.mjs",
     "preexport:web": "node scripts/sync-map-worker.mjs",
     "budapestgo:sync": "node scripts/sync-budapestgo.mjs",

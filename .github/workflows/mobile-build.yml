@@ -116,8 +116,13 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci
-      - name: Remove updater from noOTA builds
-        run: npm run eas-build-post-install
+      - name: Strip dev-client and (for noOTA) updater
+        shell: bash
+        run: |
+          npm run eas-build-post-install
+          if [ "$MERRE_NO_OTA" != "1" ]; then
+            npm uninstall --ignore-scripts --no-audit --no-fund expo-dev-client
+          fi
       - name: Verify update variant
         shell: bash
         run: |
@@ -208,8 +213,13 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: Remove updater from noOTA builds
-        run: npm run eas-build-post-install
+      - name: Strip dev-client and (for noOTA) updater
+        shell: bash
+        run: |
+          npm run eas-build-post-install
+          if [ "$MERRE_NO_OTA" != "1" ]; then
+            npm uninstall --ignore-scripts --no-audit --no-fund expo-dev-client
+          fi
       - name: Verify update variant
         shell: bash
         run: |
